@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: scholara
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -c gunicorn.conf.py app:app
+    healthCheckPath: /api/branding
+    disk:
+      name: scholara-data
+      mountPath: /opt/render/project/src/instance
+      sizeGB: 1
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_COOKIE_SECURE
+        value: "true"
+      - key: GUNICORN_THREADS
+        value: "4"
+      - key: GEMINI_API_KEY
+        sync: false

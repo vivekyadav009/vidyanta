@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ brand.name }} — {{ brand.tagline }}</title>
+  {% if brand.favicon_configured %}
+  <link rel="icon" href="/favicon.ico" />
+  {% endif %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <!-- Auth Gate (Shown when not signed in and not in Guest Mode) -->
+  <div id="auth-gate" class="auth-gate hidden">
+    <div class="card auth-gate-card">
+      <div class="auth-gate-brand">
+        <div class="brand-lockup" style="justify-content: center;">
+          <span class="brand-mark brand-hindi" lang="hi">{{ brand.logo_text }}</span>
+        </div>
+        <div class="card-subtitle mt-4">{{ brand.tagline }}</div>
+      </div>
+
+      <div id="gate-banner" class="banner hidden" style="margin: 0 0 14px;">
+        <span id="gate-banner-text"></span>
+        <button id="gate-banner-close" class="banner-close" type="button">&times;</button>
+      </div>
+
+      <div class="tab-group mb-12" id="gate-auth-tabs" style="width: 100%; display: grid; grid-template-columns: 1fr 1fr;">
+        <button class="tab-btn active" data-gate-tab="login" type="button">Sign In</button>
+        <button class="tab-btn" data-gate-tab="register" type="button">Create Account</button>
+      </div>
+
+      <form id="gate-login-form">
+        <div class="field">
+          <label for="gate-login-email">Email Address</label>
+          <input type="email" id="gate-login-email" placeholder="student@aktu.ac.in" required />
+        </div>
+        <div class="field mt-12">
+          <label for="gate-login-password">Password</label>
+          <input type="password" id="gate-login-password" placeholder="Enter your password" required />
+        </div>
+        <div class="row-actions mt-16">
+          <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+        </div>
+      </form>
+
+      <form id="gate-register-form" class="hidden">
+        <div class="form-grid-2">
+          <div class="field field-span-2">
+            <label for="gate-reg-name">Full Name *</label>
+            <input type="text" id="gate-reg-name" placeholder="e.g. Vivek Yadav" required />
+          </div>
+          <div class="field field-span-2">
+            <label for="gate-reg-email">Email Address *</label>
+            <input type="email" id="gate-reg-email" placeholder="student@aktu.ac.in" required />
+          </div>
+          <div class="field field-span-2">
+            <label for="gate-reg-password">Password (min 6 chars) *</label>
+            <input type="password" id="gate-reg-password" minlength="6" placeholder="Create password" required />
+          </div>
+          <div class="field field-span-2">
+            <label for="gate-reg-college">College Name *</label>
+            <input type="text" id="gate-reg-college" placeholder="Enter your college name" required />
+          </div>
+          <div class="field">
+            <label for="gate-reg-course">Course / Program *</label>
+            <select id="gate-reg-course" required><option value="">Loading admin courses...</option></select>
+          </div>
+          <div class="field">
+            <label for="gate-reg-sem">Semester *</label>
+            <select id="gate-reg-sem" required><option value="">Select a course first</option></select>
+          </div>
+          <div class="field field-span-2">
+            <p class="card-subtitle">Courses are added by the administrator. Exam papers and syllabi are shown only to the matching course and semester.</p>
+          </div>
+        </div>
+        <div class="row-actions mt-16">
+          <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+        </div>
+      </form>
+
+      <div class="auth-gate-divider"><span>or</span></div>
+
+      <div class="form-grid-2 mb-12">
+        <div class="field">
+          <label for="gate-guest-course">Branch / Course *</label>
+          <select id="gate-guest-course" required><option value="">Loading admin courses...</option></select>
+        </div>
+        <div class="field">
+          <label for="gate-guest-sem">Semester *</label>
+          <select id="gate-guest-sem" required><option value="">Select a course first</option></select>
+        </div>
+        <p id="gate-guest-course-hint" class="card-subtitle field-span-2">Select your branch and semester to view matching administrator-uploaded papers.</p>
+      </div>
+
+      <button id="btn-enter-guest" class="btn btn-outline btn-full" type="button">
+        Continue as Guest
+      </button>
+    </div>
+  </div>
+
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Mobile backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- Fixed Left Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Main Navigation">
+      <div class="sidebar-brand">
+        <div class="brand-wordmark-wrap">
+          <div class="brand-lockup">
+            <span class="brand-mark brand-hindi" lang="hi">{{ brand.logo_text }}</span>
+          </div>
+          <span id="sidebar-college-name" class="brand-subtitle hidden"></span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <div class="nav-group-label">Academic Workspace</div>
+        <button class="nav-item active" data-view="dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect></svg>
+          <span>Dashboard</span>
+        </button>
+
+        <button class="nav-item" data-view="pyqs">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"></path></svg>
+          <span>PYQ Explorer &amp; Upload</span>
+        </button>
+
+        <button class="nav-item" data-view="syllabus">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+          <span>Syllabus &amp; Units</span>
+        </button>
+
+        <button class="nav-item" data-view="generator">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+          <span>Paper Generator</span>
+        </button>
+
+        <button class="nav-item" data-view="ai">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          <span>{{ brand.ai_name }}</span>
+        </button>
+
+        <div class="nav-group-label">Planning &amp; Progress</div>
+        <button class="nav-item" data-view="timetable">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+          <span>Smart Calendar</span>
+        </button>
+
+        <button class="nav-item" data-view="pomodoro">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          <span>Pomodoro Clock</span>
+        </button>
+
+        <button class="nav-item" data-view="tasks">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+          <span>To-Do List</span>
+          <span id="nav-tasks-badge" class="nav-badge hidden">0</span>
+        </button>
+
+        <button class="nav-item" data-view="analytics">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+          <span>Progress Analytics</span>
+        </button>
+
+        <div class="nav-group-label">Settings</div>
+        <button class="nav-item" data-view="profile">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          <span>Account &amp; Profile</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-profile-card">
+          <div id="sidebar-user-name" class="profile-name">Guest Student</div>
+          <div id="sidebar-user-meta" class="profile-meta">Sign in to sync your profile</div>
+        </div>
+        <button id="btn-sidebar-auth" class="btn btn-outline btn-full btn-sm">
+          Sign In / Register
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btn-mobile-menu" class="icon-btn mobile-only" aria-label="Toggle Menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+          </button>
+          <div class="breadcrumb">
+            <span class="breadcrumb-root" id="topbar-brand-name">{{ brand.name }}</span>
+            <span class="breadcrumb-sep">/</span>
+            <span id="topbar-page-title" class="breadcrumb-current">Dashboard</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <select id="topbar-semester-switch" class="compact-select" title="Switch Active Semester" aria-label="Switch Active Semester">
+            <option value="3">Semester 3</option>
+          </select>
+          <button id="topbar-pomo-pill" class="pomo-mini-pill hidden tabular" title="Open Pomodoro Clock">
+            <span class="pomo-dot"></span>
+            <span id="topbar-pomo-time">25:00</span>
+          </button>
+          <div class="accent-swatches" id="accent-swatches" aria-label="Color Theme">
+            <button class="swatch active" data-accent="blue" title="Royal Blue" style="background:#1D4ED8"></button>
+            <button class="swatch" data-accent="emerald" title="Emerald" style="background:#047857"></button>
+            <button class="swatch" data-accent="indigo" title="Indigo" style="background:#4F46E5"></button>
+            <button class="swatch" data-accent="rose" title="Crimson Rose" style="background:#BE123C"></button>
+          </div>
+          <button id="btn-theme-toggle" class="icon-btn" title="Toggle Dark Mode" aria-label="Toggle Dark Mode">
+            <svg id="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            <svg id="icon-sun" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+          </button>
+          <button id="btn-topbar-ai" class="btn btn-primary btn-sm">
+            Ask {{ brand.ai_name }}
+          </button>
+        </div>
+      </header>
+
+      <!-- Global inline banner -->
+      <div id="global-banner" class="banner hidden" role="status">
+        <span id="global-banner-text"></span>
+        <button id="global-banner-close" class="banner-close" aria-label="Dismiss">&times;</button>
+      </div>
+
+      <main class="content-area">
+        <!-- 1. DASHBOARD VIEW -->
+        <section id="view-dashboard" class="view-section active">
+          <div class="kpi-grid kpi-grid-3">
+            <div class="card kpi-card">
+              <div class="kpi-label">Uploaded PYQs</div>
+              <div id="kpi-total-pyqs" class="kpi-value tabular">0</div>
+              <div id="kpi-pyqs-sub" class="kpi-sub">0 practiced • 0 bookmarked</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-label">Academic Tasks</div>
+              <div class="kpi-value tabular">
+                <span id="kpi-tasks-pending">0</span>
+                <span class="kpi-value-unit">pending</span>
+              </div>
+              <div id="kpi-tasks-sub" class="kpi-sub">0 completed • 0 total</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-label">Today's Study Sessions</div>
+              <div class="kpi-value tabular">
+                <span id="kpi-today-done">0</span><span class="kpi-value-muted">/<span id="kpi-today-total">0</span></span>
+              </div>
+              <div id="kpi-today-sub" class="kpi-sub">Scheduled for today</div>
+            </div>
+          </div>
+
+          <div class="dashboard-grid">
+            <!-- Weekly Calendar (Hover or click day to view & check tasks) -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Weekly Calendar</h2>
+                  <p id="dash-week-range" class="card-subtitle">Hover or click a day to inspect &amp; check tasks</p>
+                </div>
+                <div class="row-actions">
+                  <button id="btn-dash-week-prev" class="btn btn-xs btn-outline" type="button" title="Previous Week">&larr;</button>
+                  <button id="btn-dash-week-today" class="btn btn-xs btn-outline" type="button">Today</button>
+                  <button id="btn-dash-week-next" class="btn btn-xs btn-outline" type="button" title="Next Week">&rarr;</button>
+                  <button class="btn-link" data-jump="timetable">Open Smart Calendar &rarr;</button>
+                </div>
+              </div>
+              <div id="dash-weekly-strip" class="dash-week-strip"></div>
+              <div id="dash-week-selected-list" class="dash-week-detail mt-12"></div>
+            </div>
+
+            <!-- Right Stack -->
+            <div class="stack-col">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">{{ brand.ai_name }} Study Assistant</h2>
+                    <p class="card-subtitle">Ask any subject question or exam concept grounded in your uploaded papers</p>
+                  </div>
+                  <button class="btn-link" data-jump="ai">Open Workspace &rarr;</button>
+                </div>
+                <form id="dash-vidnyra-form" class="dash-ai-form">
+                  <textarea id="dash-vidnyra-input" rows="2" placeholder="Ask a doubt (e.g., Explain AVL tree rotations with an example)..."></textarea>
+                  <div class="row-actions mt-8">
+                    <select id="dash-vidnyra-mode" class="compact-select">
+                      <option value="Simple Explanation">Simple Explanation</option>
+                      <option value="2-Mark Answer">2-Mark Answer</option>
+                      <option value="7-Mark Answer">7-Mark Answer</option>
+                      <option value="Exam Prep Coach">Exam Prep Coach</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm ml-auto">Ask {{ brand.ai_name }}</button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Priority Tasks</h2>
+                    <p class="card-subtitle">Pending coursework and PYQ revisions</p>
+                  </div>
+                  <button class="btn-link" data-jump="tasks" id="dash-all-tasks-link">All Tasks (0)</button>
+                </div>
+                <div id="dash-priority-tasks" class="task-compact-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. PYQ EXPLORER & PDF/TXT UPLOAD VIEW -->
+        <section id="view-pyqs" class="view-section">
+          <div class="section-toolbar">
+            <div class="tab-group" id="pyq-subtabs">
+              <button class="tab-btn active" data-pyq-tab="browse">Subject-Wise PYQs</button>
+              <button class="tab-btn" data-pyq-tab="upload">Upload Paper (.pdf / .txt)</button>
+              <button class="tab-btn" data-pyq-tab="repeated">Repeated Questions</button>
+            </div>
+            <div class="toolbar-actions">
+              <a href="/api/pyqs/sample-template" class="btn btn-outline btn-sm" download>Download Sample Template</a>
+            </div>
+          </div>
+
+          <!-- Subtab: Browse PYQs -->
+          <div id="pyq-tab-browse" class="pyq-tab-pane active">
+            <div id="pyq-subject-cards" class="subject-cards-grid mb-12"></div>
+            <div class="card filter-card">
+              <div class="filter-grid">
+                <div class="field">
+                  <label for="pyq-filter-subject">Subject</label>
+                  <select id="pyq-filter-subject"><option value="">All Subjects</option></select>
+                </div>
+                <div class="field">
+                  <label for="pyq-filter-year">Academic Year</label>
+                  <select id="pyq-filter-year"><option value="">All Years</option></select>
+                </div>
+                <div class="field">
+                  <label for="pyq-filter-unit">Unit</label>
+                  <select id="pyq-filter-unit">
+                    <option value="">All Units</option>
+                    <option value="1">Unit 1</option>
+                    <option value="2">Unit 2</option>
+                    <option value="3">Unit 3</option>
+                    <option value="4">Unit 4</option>
+                    <option value="5">Unit 5</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="pyq-filter-marks">Marks</label>
+                  <select id="pyq-filter-marks">
+                    <option value="">All Marks</option>
+                    <option value="2">2 Marks (Sec A)</option>
+                    <option value="7">7 Marks (Sec B/C)</option>
+                    <option value="10">10 Marks</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="pyq-filter-type">Question Type</label>
+                  <select id="pyq-filter-type">
+                    <option value="">All Types</option>
+                    <option value="Definition">Definition</option>
+                    <option value="Theory">Theory</option>
+                    <option value="Algorithm">Algorithm</option>
+                    <option value="Numerical">Numerical</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="pyq-filter-search">Search Keyword</label>
+                  <input type="text" id="pyq-filter-search" placeholder="e.g. AVL, Stack, Hashing..." />
+                </div>
+              </div>
+              <div class="filter-toggles">
+                <label class="checkbox-label"><input type="checkbox" id="pyq-toggle-repeated" /> Repeated Questions Only</label>
+                <label class="checkbox-label"><input type="checkbox" id="pyq-toggle-bookmarked" /> Bookmarked Only</label>
+                <label class="checkbox-label"><input type="checkbox" id="pyq-toggle-group-subject" checked /> Group Subject-Wise</label>
+                <label class="checkbox-label"><input type="checkbox" id="pyq-toggle-group-year" /> Group Year-Wise</label>
+                <button id="btn-pyq-download" class="btn btn-xs btn-outline ml-auto" type="button">Download List (.txt)</button>
+                <span id="pyq-results-count" class="muted-count tabular">0 questions</span>
+              </div>
+            </div>
+
+            <div id="pyq-list-container" class="pyq-list"></div>
+          </div>
+
+          <!-- Subtab: Upload Paper (.pdf / .txt) -->
+          <div id="pyq-tab-upload" class="pyq-tab-pane">
+            <div class="upload-layout">
+              <div class="stack-col">
+                <div class="card">
+                  <div class="card-header">
+                    <div>
+                      <h2 class="card-title">Upload Exam Paper (.pdf or .txt)</h2>
+                      <p class="card-subtitle">Select course and semester, upload your question paper, then review and edit extracted questions before saving.</p>
+                    </div>
+                  </div>
+                  <div class="form-grid-2">
+                    <div class="field">
+                      <label for="up-course">Course *</label>
+                      <input type="text" id="up-course" value="B.Tech CSE" required />
+                    </div>
+                    <div class="field">
+                      <label for="up-semester">Semester *</label>
+                      <select id="up-semester" required>
+                        <option value="1">Semester 1</option>
+                        <option value="2">Semester 2</option>
+                        <option value="3" selected>Semester 3</option>
+                        <option value="4">Semester 4</option>
+                        <option value="5">Semester 5</option>
+                        <option value="6">Semester 6</option>
+                        <option value="7">Semester 7</option>
+                        <option value="8">Semester 8</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="up-year">Academic Year *</label>
+                      <input type="number" id="up-year" min="2005" max="2035" value="2025" required />
+                    </div>
+                    <div class="field">
+                      <label for="up-subject-code">Subject Code *</label>
+                      <input type="text" id="up-subject-code" placeholder="e.g. BCS301" required />
+                    </div>
+                    <div class="field field-span-2">
+                      <label for="up-subject-name">Subject Name *</label>
+                      <input type="text" id="up-subject-name" placeholder="e.g. Data Structure" required />
+                    </div>
+                  </div>
+
+                  <div class="field mt-12">
+                    <label for="up-file-input">Choose `.pdf` or `.txt` Exam Paper *</label>
+                    <input type="file" id="up-file-input" accept=".pdf,.txt,application/pdf,text/plain" />
+                  </div>
+
+                  <div class="row-actions mt-12">
+                    <button id="btn-parse-preview" class="btn btn-primary" type="button">Parse &amp; Preview Questions</button>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-header">
+                    <div>
+                      <h2 class="card-title">Uploaded Papers</h2>
+                      <p class="card-subtitle">Manage uploaded exam papers by subject</p>
+                    </div>
+                  </div>
+                  <div id="uploaded-papers-list" class="history-list"></div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Preview Parsed Questions</h2>
+                    <p id="preview-status-text" class="card-subtitle">Upload a .pdf or .txt paper on the left to inspect and edit extracted questions before saving.</p>
+                  </div>
+                  <button id="btn-confirm-import" class="btn btn-primary btn-sm hidden">Confirm &amp; Save</button>
+                </div>
+                <div id="preview-questions-container" class="preview-list">
+                  <div class="empty-state">No parsed questions yet. Upload a `.pdf` or `.txt` paper on the left and click <strong>Parse &amp; Preview Questions</strong>.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subtab: Repeated Questions -->
+          <div id="pyq-tab-repeated" class="pyq-tab-pane">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Repeated Questions Analysis</h2>
+                  <p class="card-subtitle">TF-IDF semantic &amp; n-gram clustering across your uploaded exam papers</p>
+                </div>
+                <div class="row-actions">
+                  <select id="rep-filter-subject" class="compact-select"><option value="">All Subjects</option></select>
+                  <label class="checkbox-label"><input type="checkbox" id="rep-toggle-only" checked /> Repeated Only (&ge;2&times;)</label>
+                </div>
+              </div>
+              <div id="repeated-topics-container"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2B. SYLLABUS & UNITS VIEW -->
+        <section id="view-syllabus" class="view-section">
+          <div class="section-toolbar">
+            <div class="row-actions">
+              <select id="syl-filter-course" class="compact-select"><option value="">All Courses</option></select>
+              <select id="syl-filter-subject" class="compact-select"><option value="">All Subjects</option></select>
+            </div>
+            <button id="btn-toggle-syl-upload" class="btn btn-primary btn-sm">+ Upload Syllabus (.pdf / .txt)</button>
+          </div>
+
+          <div id="syllabus-upload-panel" class="card hidden mb-12">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Upload Course Syllabus</h2>
+                <p class="card-subtitle">Upload an AKTU syllabus PDF or paste unit-wise topics to track completion interactively</p>
+              </div>
+              <button id="btn-close-syl-upload" class="btn btn-outline btn-xs" type="button">Close</button>
+            </div>
+            <div class="upload-layout">
+              <div>
+                <div class="form-grid-2">
+                  <div class="field"><label for="syl-course">Course</label><input type="text" id="syl-course" value="B.Tech CSE" /></div>
+                  <div class="field"><label for="syl-semester">Semester</label><input type="number" id="syl-semester" min="1" max="8" value="3" /></div>
+                  <div class="field"><label for="syl-code">Subject Code *</label><input type="text" id="syl-code" placeholder="e.g. BCS301" /></div>
+                  <div class="field"><label for="syl-name">Subject Name *</label><input type="text" id="syl-name" placeholder="e.g. Data Structure" /></div>
+                </div>
+                <div class="field mt-12">
+                  <label for="syl-file-input">Choose `.pdf` or `.txt` Syllabus File</label>
+                  <input type="file" id="syl-file-input" accept=".pdf,.txt,application/pdf,text/plain" />
+                </div>
+                <div class="field mt-12">
+                  <label for="syl-raw-text">Or Paste Unit-Wise Syllabus Text</label>
+                  <textarea id="syl-raw-text" rows="6" placeholder="Unit 1: Introduction, Asymptotic Notation, Sparse Matrix&#10;Unit 2: Stack, Infix to Postfix, Recursion, Queue&#10;..."></textarea>
+                </div>
+                <div class="row-actions mt-12">
+                  <button id="btn-syl-parse" class="btn btn-primary btn-sm" type="button">Upload &amp; Render Syllabus</button>
+                </div>
+              </div>
+              <div>
+                <div class="row-actions" style="justify-content: space-between; margin-bottom: 10px;">
+                  <strong>Parsed Syllabus Units</strong>
+                  <button id="btn-syl-save" class="btn btn-primary btn-sm hidden" type="button">Save Syllabus</button>
+                </div>
+                <div id="syl-preview-box" class="preview-list">
+                  <div class="empty-state">Upload or paste a syllabus on the left and click <strong>Parse Syllabus Units</strong>.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="syllabus-list-container" class="syllabus-grid"></div>
+        </section>
+
+        <!-- 3. RANDOM 70-MARK PAPER GENERATOR VIEW -->
+        <section id="view-generator" class="view-section">
+          <div class="generator-layout">
+            <div class="stack-col no-print">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Mock Paper Builder</h2>
+                    <p class="card-subtitle">Assembled subject-wise from your uploaded exam papers</p>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="gen-subject">Subject *</label>
+                  <select id="gen-subject"></select>
+                </div>
+
+                <div class="field mt-12">
+                  <label>Units to Include</label>
+                  <div class="unit-checkboxes" id="gen-units-group">
+                    <label class="checkbox-label"><input type="checkbox" value="1" checked /> U1</label>
+                    <label class="checkbox-label"><input type="checkbox" value="2" checked /> U2</label>
+                    <label class="checkbox-label"><input type="checkbox" value="3" checked /> U3</label>
+                    <label class="checkbox-label"><input type="checkbox" value="4" checked /> U4</label>
+                    <label class="checkbox-label"><input type="checkbox" value="5" checked /> U5</label>
+                  </div>
+                </div>
+
+                <div class="form-grid-2 mt-12">
+                  <div class="field">
+                    <label for="gen-type-filter">Question Type</label>
+                    <select id="gen-type-filter">
+                      <option value="">All Types</option>
+                      <option value="Theory,Definition">Theory &amp; Definitions</option>
+                      <option value="Algorithm,Numerical">Algorithms &amp; Numericals</option>
+                      <option value="Numerical">Numericals Only</option>
+                      <option value="Algorithm">Algorithms Only</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="gen-year-filter">Year Filter</label>
+                    <select id="gen-year-filter"><option value="">All Years</option></select>
+                  </div>
+                </div>
+
+                <div class="field mt-12">
+                  <label for="gen-pattern">Paper Pattern</label>
+                  <select id="gen-pattern">
+                    <option value="aktu_70">AKTU 70-Mark Paper (Sec A: 7×2M=14, Sec B: 3 of 5×7M=21, Sec C: 5×7M=35)</option>
+                    <option value="midterm_30">Mid-Term 30-Mark (Sec A: 5×2M, Sec B: 2 of 3×7M, Sec C: 1×6M)</option>
+                    <option value="custom">Custom Question Counts &amp; Marks</option>
+                  </select>
+                </div>
+
+                <div id="gen-custom-box" class="custom-counts-box hidden mt-12">
+                  <div class="form-grid-3">
+                    <div class="field"><label for="gen-cnt-a">Sec A Count</label><input type="number" id="gen-cnt-a" min="0" max="15" value="7" /></div>
+                    <div class="field"><label for="gen-cnt-b">Sec B Count</label><input type="number" id="gen-cnt-b" min="0" max="10" value="3" /></div>
+                    <div class="field"><label for="gen-cnt-c">Sec C Count</label><input type="number" id="gen-cnt-c" min="0" max="10" value="5" /></div>
+                  </div>
+                  <div class="form-grid-3 mt-8">
+                    <div class="field"><label for="gen-mrk-a">Sec A Marks</label><input type="number" id="gen-mrk-a" min="1" max="15" value="2" /></div>
+                    <div class="field"><label for="gen-mrk-b">Sec B Marks</label><input type="number" id="gen-mrk-b" min="1" max="15" value="7" /></div>
+                    <div class="field"><label for="gen-mrk-c">Sec C Marks</label><input type="number" id="gen-mrk-c" min="1" max="15" value="7" /></div>
+                  </div>
+                  <div id="gen-custom-total-marks" class="card-subtitle tabular mt-8" style="font-weight: 600;">Target Total: 70 Marks</div>
+                </div>
+
+                <div class="field mt-12">
+                  <label>Selection Mode</label>
+                  <div class="radio-group">
+                    <label class="checkbox-label"><input type="radio" name="gen-mode" value="repeated" checked /> Prioritize Repeated PYQs</label>
+                    <label class="checkbox-label"><input type="radio" name="gen-mode" value="random" /> Pure Random</label>
+                  </div>
+                </div>
+
+                <div class="row-actions mt-12">
+                  <button id="btn-generate-paper" class="btn btn-primary btn-full">Generate Paper</button>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Saved Paper History</h2>
+                    <p class="card-subtitle">Previously generated mock papers</p>
+                  </div>
+                </div>
+                <div id="gen-history-list" class="history-list"></div>
+              </div>
+            </div>
+
+            <div class="card exam-sheet-card">
+              <div class="card-header no-print">
+                <div class="row-actions">
+                  <label class="checkbox-label"><input type="checkbox" id="gen-toggle-citations" checked /> Show Source Citations</label>
+                </div>
+                <div class="row-actions">
+                  <button id="btn-save-paper" class="btn btn-outline btn-sm" disabled>Save to History</button>
+                  <button id="btn-export-paper-txt" class="btn btn-outline btn-sm" disabled>Export .txt</button>
+                  <button id="btn-print-paper" class="btn btn-primary btn-sm" disabled>Print / Save PDF</button>
+                </div>
+              </div>
+              <div id="gen-paper-preview" class="exam-sheet-body">
+                <div class="empty-state">Select a subject and click <strong>Generate Paper</strong> to assemble an exam sheet from your uploaded PYQs.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. AI TUTOR VIEW -->
+        <section id="view-ai" class="view-section">
+          <div class="ai-layout">
+            <div class="card ai-history-pane">
+              <div class="card-header">
+                <h2 class="card-title">Conversations</h2>
+                <button id="btn-ai-new-chat" class="btn btn-primary btn-sm">+ New</button>
+              </div>
+              <div id="ai-conversations-list" class="ai-conv-list"></div>
+            </div>
+
+            <div class="card ai-chat-pane">
+              <div class="ai-controls-bar">
+                <div class="ai-tutor-badge">
+                  <div>
+                    <div class="tutor-title">{{ brand.ai_name }}</div>
+                    <div class="tutor-sub">Academic &amp; Exam Tutor</div>
+                  </div>
+                </div>
+                <div class="ai-controls-right">
+                  <div class="field inline-field">
+                    <label for="ai-subject-select">Subject</label>
+                    <select id="ai-subject-select"><option value="">All Semester Subjects</option></select>
+                  </div>
+                  <div class="field inline-field">
+                    <label for="ai-mode-select">Answer Mode</label>
+                    <select id="ai-mode-select">
+                      <option value="Simple Explanation">Simple Explanation</option>
+                      <option value="2-Mark Answer">2-Mark Answer</option>
+                      <option value="7-Mark Answer">7-Mark Answer</option>
+                      <option value="Exam Prep Coach">Exam Prep Coach</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <div id="ai-messages-container" class="ai-messages"></div>
+
+              <form id="ai-ask-form" class="ai-input-bar">
+                <textarea id="ai-prompt-input" rows="2" maxlength="2500" placeholder="Ask any subject doubt (e.g., Explain Banker's algorithm with a safe sequence example)..."></textarea>
+                <button type="submit" id="btn-ai-send" class="btn btn-primary">Send</button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. SMART STUDY CALENDAR VIEW -->
+        <section id="view-timetable" class="view-section">
+          <div class="calendar-layout">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 id="cal-month-label" class="card-title">Study Calendar</h2>
+                  <p class="card-subtitle">Click a date to manage tasks or hover over any day to preview</p>
+                </div>
+                <div class="row-actions">
+                  <button id="btn-cal-prev" class="btn btn-xs btn-outline" type="button">&larr; Prev</button>
+                  <button id="btn-cal-today" class="btn btn-xs btn-outline" type="button">Today</button>
+                  <button id="btn-cal-next" class="btn btn-xs btn-outline" type="button">Next &rarr;</button>
+                </div>
+              </div>
+              <div class="cal-weekdays">
+                <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+              </div>
+              <div id="smart-calendar-grid" class="cal-month-grid"></div>
+            </div>
+
+            <div class="stack-col">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 id="cal-selected-date-label" class="card-title">Tasks for Selected Date</h2>
+                    <p id="cal-selected-date-sub" class="card-subtitle">Check off completed tasks or add a new one</p>
+                  </div>
+                </div>
+                <div id="cal-day-items-list" class="subjects-list"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Add Task on Date</h2>
+                    <p class="card-subtitle">Schedule a study task for the chosen calendar date</p>
+                  </div>
+                </div>
+                <form id="cal-task-form">
+                  <div class="field">
+                    <label for="cal-task-title">Task / Topic Title *</label>
+                    <input type="text" id="cal-task-title" placeholder="e.g. Revise BCS301 Trees & Graphs PYQs" required />
+                  </div>
+                  <div class="form-grid-2 mt-12">
+                    <div class="field">
+                      <label for="cal-task-date">Date *</label>
+                      <input type="date" id="cal-task-date" required />
+                    </div>
+                    <div class="field">
+                      <label for="cal-task-subject">Subject</label>
+                      <select id="cal-task-subject"><option value="">General</option></select>
+                    </div>
+                    <div class="field">
+                      <label for="cal-task-priority">Priority</label>
+                      <select id="cal-task-priority">
+                        <option value="high">High</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="low">Low</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="cal-task-mins">Est. Minutes</label>
+                      <input type="number" id="cal-task-mins" min="5" max="480" value="45" />
+                    </div>
+                  </div>
+                  <div class="field mt-12">
+                    <label for="cal-task-notes">Notes (optional)</label>
+                    <input type="text" id="cal-task-notes" placeholder="Chapter, PYQ numbers, or goal..." />
+                  </div>
+                  <div class="row-actions mt-12">
+                    <button type="submit" class="btn btn-primary btn-sm">Add to Calendar</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. POMODORO CLOCK VIEW -->
+        <section id="view-pomodoro" class="view-section">
+          <div class="pomodoro-layout">
+            <div class="card pomo-main-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Pomodoro Focus Clock</h2>
+                  <p class="card-subtitle">Stay focused with structured study intervals and short breaks</p>
+                </div>
+                <div class="tab-group" id="pomo-mode-tabs">
+                  <button class="tab-btn active" data-pomo-mode="focus" data-minutes="25">Focus 25m</button>
+                  <button class="tab-btn" data-pomo-mode="short" data-minutes="5">Short Break 5m</button>
+                  <button class="tab-btn" data-pomo-mode="long" data-minutes="15">Long Break 15m</button>
+                </div>
+              </div>
+
+              <div class="pomo-ring-wrap">
+                <svg class="pomo-svg" width="220" height="220" viewBox="0 0 220 220">
+                  <circle class="pomo-track" cx="110" cy="110" r="96"></circle>
+                  <circle id="pomo-progress-ring" class="pomo-progress" cx="110" cy="110" r="96"></circle>
+                </svg>
+                <div class="pomo-center-readout">
+                  <div id="pomo-mode-label" class="pomo-mode-label">FOCUS SESSION</div>
+                  <div id="pomo-time-display" class="pomo-time-display tabular">25:00</div>
+                </div>
+              </div>
+
+              <div class="pomo-controls">
+                <button id="btn-pomo-start" class="btn btn-primary">Start</button>
+                <button id="btn-pomo-pause" class="btn btn-outline" disabled>Pause</button>
+                <button id="btn-pomo-reset" class="btn btn-outline">Reset</button>
+              </div>
+
+              <div class="pomo-custom-row mt-16">
+                <div class="field inline-field">
+                  <label for="pomo-subject">Subject</label>
+                  <select id="pomo-subject"><option value="">General Study</option></select>
+                </div>
+                <div class="field inline-field">
+                  <label for="pomo-custom-mins">Custom (min)</label>
+                  <input type="number" id="pomo-custom-mins" min="1" max="120" value="25" style="width:82px" />
+                </div>
+                <button id="btn-pomo-apply-custom" class="btn btn-outline btn-sm">Set</button>
+              </div>
+            </div>
+
+            <div class="stack-col">
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Today's Focus Summary</h2>
+                    <p class="card-subtitle">Completed study intervals for today</p>
+                  </div>
+                </div>
+                <div class="kpi-grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 0;">
+                  <div class="card kpi-card">
+                    <div class="kpi-label">Completed Sessions</div>
+                    <div id="pomo-today-count" class="kpi-value tabular">0</div>
+                  </div>
+                  <div class="card kpi-card">
+                    <div class="kpi-label">Focus Minutes</div>
+                    <div id="pomo-today-mins" class="kpi-value tabular">0m</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-header">
+                  <div>
+                    <h2 class="card-title">Recent Focus Log</h2>
+                    <p class="card-subtitle">Sessions completed today</p>
+                  </div>
+                  <button id="btn-pomo-clear-log" class="btn-link">Clear</button>
+                </div>
+                <div id="pomo-log-list" class="subjects-list"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. TO-DO LIST VIEW -->
+        <section id="view-tasks" class="view-section">
+          <div class="tasks-layout">
+            <div class="card">
+              <div class="card-header">
+                <h2 class="card-title" id="task-form-title">Add Academic Task</h2>
+              </div>
+              <form id="task-form">
+                <input type="hidden" id="task-edit-id" value="" />
+                <div class="field">
+                  <label for="task-title">Task Title *</label>
+                  <input type="text" id="task-title" placeholder="e.g. Solve BCS301 Tree & Graph PYQs" required />
+                </div>
+                <div class="field mt-12">
+                  <label for="task-desc">Notes / Description</label>
+                  <textarea id="task-desc" rows="2" placeholder="Optional details..."></textarea>
+                </div>
+                <div class="form-grid-2 mt-12">
+                  <div class="field">
+                    <label for="task-subject">Subject</label>
+                    <select id="task-subject"><option value="">General</option></select>
+                  </div>
+                  <div class="field">
+                    <label for="task-priority">Priority</label>
+                    <select id="task-priority">
+                      <option value="high">High</option>
+                      <option value="medium" selected>Medium</option>
+                      <option value="low">Low</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="task-due">Due Date</label>
+                    <input type="date" id="task-due" />
+                  </div>
+                  <div class="field">
+                    <label for="task-mins">Est. Minutes</label>
+                    <input type="number" id="task-mins" min="5" max="600" value="45" />
+                  </div>
+                </div>
+                <div class="row-actions mt-12">
+                  <button type="submit" class="btn btn-primary">Save Task</button>
+                  <button type="button" id="btn-task-reset" class="btn btn-outline hidden">Cancel Edit</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div class="tab-group" id="task-status-tabs">
+                  <button class="tab-btn active" data-task-status="all">All</button>
+                  <button class="tab-btn" data-task-status="pending">Pending</button>
+                  <button class="tab-btn" data-task-status="completed">Completed</button>
+                </div>
+                <select id="task-priority-filter" class="compact-select">
+                  <option value="">All Priorities</option>
+                  <option value="high">High Priority</option>
+                  <option value="medium">Medium Priority</option>
+                  <option value="low">Low Priority</option>
+                </select>
+              </div>
+              <div id="tasks-list-container" class="tasks-full-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. PROGRESS ANALYTICS VIEW -->
+        <section id="view-analytics" class="view-section">
+          <div class="kpi-grid">
+            <div class="card kpi-card">
+              <div class="kpi-label">Study Hours Logged</div>
+              <div id="an-logged-hours" class="kpi-value tabular">0h</div>
+              <div id="an-planned-hours" class="kpi-sub">0h total planned</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-label">PYQs Practiced</div>
+              <div id="an-practiced-pyqs" class="kpi-value tabular">0</div>
+              <div id="an-pyq-breakdown" class="kpi-sub">0 Practiced • 0 Revised • 0 Confident</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-label">Tasks Completion</div>
+              <div id="an-tasks-rate" class="kpi-value tabular">0%</div>
+              <div id="an-tasks-sub" class="kpi-sub">0 of 0 tasks completed</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-label">Mock Papers Generated</div>
+              <div id="an-mock-papers" class="kpi-value tabular">0</div>
+              <div class="kpi-sub">Saved practice papers</div>
+            </div>
+          </div>
+
+          <div class="charts-grid mt-16">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Subject Preparation Readiness (%)</h2>
+                  <p class="card-subtitle">Current progress across uploaded subjects</p>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="chart-subject-readiness" width="520" height="250"></canvas>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Weekly Study Activity (Hours)</h2>
+                  <p class="card-subtitle">Completed vs. planned study hours over the last 7 days</p>
+                </div>
+              </div>
+              <div class="chart-wrap">
+                <canvas id="chart-weekly-hours" width="520" height="250"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-16">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">PYQ Mastery &amp; Task Status</h2>
+                  <p class="card-subtitle">Practice progress and pending coursework</p>
+                </div>
+              </div>
+              <div id="chart-svg-breakdown" class="svg-breakdown-grid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. ACCOUNT & PROFILE VIEW (REGISTER / LOGIN / PROFILE) -->
+        <section id="view-profile" class="view-section">
+          <!-- Logged Out: Sign In / Register Panel -->
+          <div id="auth-panel" class="auth-layout">
+            <div class="card auth-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Student Account</h2>
+                  <p class="card-subtitle">Sign in or create an account to manage your semester profile</p>
+                </div>
+                <div class="tab-group" id="auth-tabs">
+                  <button class="tab-btn active" data-auth-tab="login">Sign In</button>
+                  <button class="tab-btn" data-auth-tab="register">Register</button>
+                </div>
+              </div>
+
+              <!-- Sign In Form -->
+              <form id="login-form">
+                <div class="field">
+                  <label for="login-email">Email Address</label>
+                  <input type="email" id="login-email" placeholder="student@aktu.ac.in" required />
+                </div>
+                <div class="field mt-12">
+                  <label for="login-password">Password</label>
+                  <input type="password" id="login-password" placeholder="Enter your password" required />
+                </div>
+                <div class="row-actions mt-16">
+                  <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+                </div>
+              </form>
+
+              <!-- Register Form -->
+              <form id="register-form" class="hidden">
+                <div class="form-grid-2">
+                  <div class="field field-span-2">
+                    <label for="reg-name">Full Name *</label>
+                    <input type="text" id="reg-name" placeholder="e.g. Vivek Yadav" required />
+                  </div>
+                  <div class="field field-span-2">
+                    <label for="reg-email">Email Address *</label>
+                    <input type="email" id="reg-email" placeholder="student@aktu.ac.in" required />
+                  </div>
+                  <div class="field field-span-2">
+                    <label for="reg-password">Password (min 6 characters) *</label>
+                    <input type="password" id="reg-password" minlength="6" placeholder="Create a strong password" required />
+                  </div>
+                  <div class="field field-span-2">
+                    <label for="reg-college">College Name *</label>
+                    <input type="text" id="reg-college" placeholder="Enter your college name" required />
+                  </div>
+                  <div class="field">
+                    <label for="reg-course">Course / Program *</label>
+                    <select id="reg-course" required><option value="">Loading admin courses...</option></select>
+                  </div>
+                  <div class="field">
+                    <label for="reg-sem">Semester *</label>
+                    <select id="reg-sem" required><option value="">Select a course first</option></select>
+                  </div>
+                  <div class="field field-span-2">
+                    <label>Affiliated University</label>
+                    <input type="text" value="AKTU (Dr. A.P.J. Abdul Kalam Technical University)" disabled />
+                  </div>
+                </div>
+                <div class="row-actions mt-16">
+                  <button type="submit" class="btn btn-primary btn-full">Create Account</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Logged In: Student Profile Panel -->
+          <div id="profile-panel" class="profile-layout hidden">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Student Profile</h2>
+                  <p class="card-subtitle">Update your college and study preferences (Affiliated University: AKTU)</p>
+                </div>
+              </div>
+              <form id="profile-form">
+                <div class="form-grid-2">
+                  <div class="field">
+                    <label for="prof-name">Display Name</label>
+                    <input type="text" id="prof-name" required />
+                  </div>
+                  <div class="field">
+                    <label for="prof-email">Account Email</label>
+                    <input type="email" id="prof-email" disabled />
+                  </div>
+                  <div class="field">
+                    <label for="prof-college">College Name</label>
+                    <input type="text" id="prof-college" placeholder="Enter your college name" required />
+                  </div>
+                  <div class="field">
+                    <label for="prof-affiliated">Affiliated University</label>
+                    <input type="text" id="prof-affiliated" value="AKTU" disabled />
+                  </div>
+                  <div class="field">
+                    <label for="prof-course">Course / Branch</label>
+                    <select id="prof-course" required></select>
+                  </div>
+                  <div class="field">
+                    <label for="prof-sem">Current Semester</label>
+                    <select id="prof-sem" required></select>
+                  </div>
+                  <div class="field">
+                    <label for="prof-hours">Daily Study Target (Hours)</label>
+                    <input type="number" id="prof-hours" min="0.5" max="16" step="0.5" required />
+                  </div>
+                </div>
+                <div class="row-actions mt-16">
+                  <button type="submit" class="btn btn-primary">Save Profile</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Account Session</h2>
+                  <p class="card-subtitle">Manage your active student session</p>
+                </div>
+              </div>
+              <div class="info-list">
+                <div class="info-row"><span>Signed In As</span><strong id="prof-account-name">-</strong></div>
+                <div class="info-row"><span>Email</span><strong id="prof-account-email">-</strong></div>
+                <div class="info-row"><span>College</span><strong id="prof-account-college">-</strong></div>
+                <div class="info-row"><span>Affiliated University</span><strong>AKTU</strong></div>
+                <div class="info-row"><span>Academic Program</span><strong id="prof-account-program">-</strong></div>
+              </div>
+              <div class="row-actions mt-16">
+                <button id="btn-prof-logout" class="btn btn-danger-outline">Sign Out</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Change Password</h2>
+                  <p class="card-subtitle">Update your account login password</p>
+                </div>
+              </div>
+              <form id="user-password-form">
+                <div class="field">
+                  <label for="prof-pw-current">Current Password *</label>
+                  <input type="password" id="prof-pw-current" required />
+                </div>
+                <div class="form-grid-2 mt-12">
+                  <div class="field">
+                    <label for="prof-pw-new">New Password (min 6 chars) *</label>
+                    <input type="password" id="prof-pw-new" minlength="6" required />
+                  </div>
+                  <div class="field">
+                    <label for="prof-pw-confirm">Confirm Password *</label>
+                    <input type="password" id="prof-pw-confirm" minlength="6" required />
+                  </div>
+                </div>
+                <div class="row-actions mt-12">
+                  <button type="submit" class="btn btn-primary btn-sm">Update Password</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Personal {{ brand.ai_name }} Settings</h2>
+                  <p class="card-subtitle">Uses only your personal Gemini API key and preferred model</p>
+                </div>
+                <span id="prof-ai-badge" class="badge badge-muted">Not Set</span>
+              </div>
+              <div class="info-list mb-12">
+                <div class="info-row"><span>AI Platform</span><strong>Google Gemini</strong></div>
+                <div class="info-row"><span>Personal Key</span><strong id="prof-ai-key-status" class="tabular">Not set</strong></div>
+                <div class="info-row"><span>Preferred Model</span><strong id="prof-ai-model-status" class="tabular">Default</strong></div>
+              </div>
+              <form id="user-ai-config-form">
+                <div class="field">
+                  <label for="prof-ai-key">Gemini API Key (leave blank to keep current)</label>
+                  <input type="password" id="prof-ai-key" placeholder="Paste your Gemini API key..." autocomplete="off" />
+                </div>
+                <div class="form-grid-2 mt-12">
+                  <div class="field">
+                    <label for="prof-ai-model-select">Available Models (from API Key)</label>
+                    <select id="prof-ai-model-select">
+                      <option value="">-- Fetch models to select --</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="prof-ai-model-custom">Selected Model ID</label>
+                    <input type="text" id="prof-ai-model-custom" placeholder="Fetch models or type model ID" />
+                  </div>
+                </div>
+                <div class="row-actions mt-12">
+                  <button type="submit" class="btn btn-primary btn-sm">Save AI Settings</button>
+                  <button type="button" id="btn-prof-ai-fetch-models" class="btn btn-outline btn-sm">Fetch Models</button>
+                  <button type="button" id="btn-prof-ai-test" class="btn btn-outline btn-sm">Test Connection</button>
+                  <button type="button" id="btn-prof-ai-clear" class="btn btn-outline btn-sm">Clear Key</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Reusable Modal for Paper Details / View Questions -->
+  <div id="paper-modal" class="modal-backdrop hidden">
+    <div class="card modal-card" style="max-width: 740px; max-height: 85vh; overflow-y: auto;">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title" id="paper-modal-title">Paper Details</h2>
+          <p class="card-subtitle" id="paper-modal-sub"></p>
+        </div>
+        <button id="paper-modal-close" class="btn btn-outline btn-xs" type="button">Close</button>
+      </div>
+      <div id="paper-modal-body"></div>
+    </div>
+  </div>
+
+  <script>window.__BRAND__ = {{ brand | tojson }};</script>
+  <script src="{{ url_for('static', filename='charts.js') }}"></script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ code }} — {{ brand.name }}</title>
+  {% if brand.favicon_configured %}
+  <link rel="icon" href="/favicon.ico" />
+  {% endif %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <style>
+    .error-shell {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .error-card {
+      max-width: 480px;
+      width: 100%;
+      text-align: center;
+      padding: 36px 28px;
+    }
+    .error-code {
+      font-size: 56px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--primary);
+      margin: 12px 0 8px;
+    }
+    .error-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0 0 8px;
+    }
+    .error-desc {
+      color: var(--text-muted);
+      margin: 0 0 22px;
+      font-size: 13.5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="error-shell">
+    <div class="card error-card">
+      <div class="brand-lockup" style="justify-content: center;">
+        <span class="brand-mark brand-hindi" lang="hi">{{ brand.logo_text }}</span>
+      </div>
+      <div class="error-code tabular">{{ code }}</div>
+      <h1 class="error-title">{{ title }}</h1>
+      <p class="error-desc">{{ message }}</p>
+      <div class="row-actions" style="justify-content: center;">
+        <a href="/" class="btn btn-primary">Back to Dashboard</a>
+        <a href="/admin" class="btn btn-outline">Admin Panel</a>
+      </div>
+    </div>
+  </div>
+  <script>
+    const t = localStorage.getItem("scholara_theme");
+    if (t === "dark") document.documentElement.setAttribute("data-theme", "dark");
+    const a = localStorage.getItem("platform_accent") || localStorage.getItem("vidyanta_accent");
+    if (a) document.documentElement.setAttribute("data-accent", a);
+  </script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+University: AKTU
+Course: B.Tech CSE
+Semester: 4
+Subject Code: KCS-401
+Subject Name: Operating Systems
+Paper Code: AKTU-KCS401-2023-UPLOAD
+Time: 3 Hours | Max Marks: 70
+
+Section A (2 Marks Each)
+Q1. [Unit 1] Define kernel mode and user mode in operating systems. (2 Marks)
+Q2. [Unit 2] What is a Process Control Block (PCB) and why is it needed during context switching? (2 Marks)
+Q3. [Unit 3] Differentiate between deadlock prevention and deadlock avoidance. (2 Marks)
+Q4. [Unit 4] Define demand paging and page fault rate. (2 Marks)
+Q5. [Unit 5] What is rotational latency and seek time in magnetic disks? (2 Marks)
+
+Section B (7 Marks Each)
+Q6. [Unit 2] Solve the bounded-buffer Producer-Consumer synchronization problem using counting and binary semaphores. (7 Marks)
+Q7. [Unit 3] Explain Banker's algorithm for deadlock avoidance and illustrate the safety algorithm with a 5-process example. (7 Marks)
+Q8. [Unit 4] Derive the Effective Memory Access Time (EMAT) formula when a Translation Lookaside Buffer (TLB) is used with paging. (7 Marks)
+
+Section C (7 Marks Each)
+Q9. [Unit 2] Compare preemptive SJF (SRTF) and Round Robin scheduling with Gantt charts and average turnaround time calculations. (7 Marks)
+Q10. [Unit 4] Calculate page faults for the reference string 7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2 using FIFO, LRU, and Optimal with 3 frames. (7 Marks)
+Q11. [Unit 5] Compare SSTF, SCAN, and C-SCAN disk scheduling algorithms and compute total seek movement starting at cylinder 53. (7 Marks)

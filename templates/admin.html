@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Console — {{ brand.name }}</title>
+  {% if brand.favicon_configured %}
+  <link rel="icon" href="/favicon.ico" />
+  {% endif %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <style>
+    .admin-wrap { max-width: 1220px; margin: 0 auto; padding: 24px; }
+    .admin-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--border);
+      gap: 12px; flex-wrap: wrap;
+    }
+    .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+    .admin-grid-wide { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 18px; align-items: start; }
+    @media (max-width: 960px) {
+      .admin-grid, .admin-grid-wide { grid-template-columns: 1fr; }
+    }
+    .adm-section-pane { display: none; }
+    .adm-section-pane.active { display: block; }
+    .adm-nav-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 18px;
+    }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px; z-index: 200;
+    }
+    .modal-card { max-width: 520px; width: 100%; }
+  </style>
+</head>
+<body>
+  <div class="admin-wrap">
+    <header class="admin-topbar">
+      <div class="brand-lockup">
+        <span class="brand-mark brand-hindi" id="adm-brand-logo" lang="hi">{{ brand.logo_text }}</span>
+        <div class="card-subtitle">Administrator Management Console</div>
+      </div>
+      <div class="row-actions">
+        <span id="adm-session-timer" class="badge badge-amber tabular hidden">Session: 60s</span>
+        <a href="/" class="btn btn-outline btn-sm">&larr; Back to App</a>
+        <button id="btn-admin-logout" class="btn btn-danger-outline btn-sm hidden">Sign Out</button>
+      </div>
+    </header>
+
+    <div id="admin-banner" class="banner hidden" style="margin: 0 0 16px;">
+      <span id="admin-banner-text"></span>
+      <button id="admin-banner-close" class="banner-close">&times;</button>
+    </div>
+
+    <!-- Admin Login -->
+    <div id="admin-login-panel" class="auth-layout">
+      <div class="card auth-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Admin Authentication</h2>
+            <p class="card-subtitle">Sign in to manage semesters, academic subjects, users, AI configuration, and branding</p>
+          </div>
+        </div>
+        <form id="admin-login-form">
+          <div class="field">
+            <label for="admin-password">Admin Password</label>
+            <input type="password" id="admin-password" placeholder="Enter admin password" required />
+          </div>
+          <div class="row-actions mt-16">
+            <button type="submit" class="btn btn-primary btn-full">Unlock Admin Console</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Admin Main Dashboard -->
+    <div id="admin-dashboard-panel" class="hidden">
+      <div class="adm-nav-bar">
+        <div class="tab-group" id="adm-section-tabs">
+          <button class="tab-btn active" data-adm-tab="dashboard" type="button">Dashboard</button>
+          <button class="tab-btn" data-adm-tab="semesters" type="button">Semester Management</button>
+          <button class="tab-btn" data-adm-tab="academic" type="button">Academic &amp; Papers</button>
+          <button class="tab-btn" data-adm-tab="users" type="button">User Management</button>
+          <button class="tab-btn" data-adm-tab="settings" type="button">AI, Security &amp; Branding</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: DASHBOARD OVERVIEW -->
+      <section id="adm-pane-dashboard" class="adm-section-pane active">
+        <div class="kpi-grid">
+          <div class="card kpi-card">
+            <div class="kpi-label">Registered Users</div>
+            <div id="adm-cnt-users" class="kpi-value tabular">0</div>
+            <div id="adm-cnt-users-sub" class="kpi-sub">0 active accounts</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-label">Uploaded Papers</div>
+            <div id="adm-cnt-papers" class="kpi-value tabular">0</div>
+            <div id="adm-cnt-pyqs" class="kpi-sub">0 extracted questions</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-label">Semesters &amp; Subjects</div>
+            <div id="adm-cnt-subjects" class="kpi-value tabular">0</div>
+            <div id="adm-cnt-sems-sub" class="kpi-sub">0 configured semesters</div>
+          </div>
+          <div class="card kpi-card">
+            <div class="kpi-label">Active AI Platform</div>
+            <div id="adm-ai-platform-kpi" class="kpi-value" style="font-size: 16px; padding-top: 4px;">Google Gemini</div>
+            <div id="adm-ai-model-kpi" class="kpi-sub tabular">gemini-2.5-flash</div>
+          </div>
+        </div>
+
+        <div class="admin-grid mt-16">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Semester Overview</h2>
+                <p class="card-subtitle">Status, subjects, and papers across configured semesters</p>
+              </div>
+              <button class="btn btn-outline btn-xs" id="btn-jump-sem-mgr" type="button">Manage Semesters</button>
+            </div>
+            <div id="adm-dash-semester-overview" class="subjects-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Recent Activity</h2>
+                <p class="card-subtitle">Latest paper uploads and account registrations</p>
+              </div>
+            </div>
+            <div id="adm-recent-activity" class="subjects-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SEMESTER MANAGEMENT -->
+      <section id="adm-pane-semesters" class="adm-section-pane">
+        <div class="admin-grid-wide">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Configured Semesters</h2>
+                <p class="card-subtitle">Enable, disable, archive, edit, set default, or inspect associated records</p>
+              </div>
+            </div>
+            <div id="adm-semesters-list" class="subjects-list"></div>
+          </div>
+
+          <div class="stack-col">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title" id="adm-sem-form-title">Add New Semester</h2>
+                  <p class="card-subtitle">Support semesters 1–8 or configure custom terms</p>
+                </div>
+                <button id="btn-sem-reset-form" class="btn btn-outline btn-xs hidden" type="button">Cancel Edit</button>
+              </div>
+              <form id="adm-semester-form">
+                <input type="hidden" id="adm-sem-edit-id" />
+                <div class="form-grid-2">
+                  <div class="field">
+                    <label for="adm-sem-number">Semester Number *</label>
+                    <input type="number" id="adm-sem-number" min="1" max="12" required />
+                  </div>
+                  <div class="field">
+                    <label for="adm-sem-name">Display Name *</label>
+                    <input type="text" id="adm-sem-name" placeholder="e.g. Semester 5" required />
+                  </div>
+                  <div class="field">
+                    <label for="adm-sem-course">Course / Program *</label>
+                    <input type="text" id="adm-sem-course" placeholder="e.g. B.Tech Computer Science" required />
+                    <small class="card-subtitle">Creating a semester makes this course available in student registration.</small>
+                  </div>
+                  <div class="field">
+                    <label for="adm-sem-year">Academic Year *</label>
+                    <input type="text" id="adm-sem-year" placeholder="e.g. 2025-26" required />
+                  </div>
+                  <div class="field">
+                    <label for="adm-sem-status">Status</label>
+                    <select id="adm-sem-status">
+                      <option value="active">Active</option>
+                      <option value="disabled">Disabled</option>
+                      <option value="archived">Archived</option>
+                    </select>
+                  </div>
+                  <div class="field" style="justify-content: flex-end;">
+                    <label class="checkbox-label">
+                      <input type="checkbox" id="adm-sem-default" /> Set as Default Semester
+                    </label>
+                  </div>
+                </div>
+                <div class="row-actions mt-12">
+                  <button type="submit" class="btn btn-primary btn-sm" id="btn-sem-save">Save Semester</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Semester Subjects &amp; Papers Inspector</h2>
+                  <p class="card-subtitle">Click <strong>Inspect Records</strong> on any semester to review its subjects and papers</p>
+                </div>
+              </div>
+              <div id="adm-sem-overview-box">
+                <div class="empty-state">Select a semester on the left to inspect its associated subjects and uploaded exam papers.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ACADEMIC & PAPERS MANAGEMENT -->
+      <section id="adm-pane-academic" class="adm-section-pane">
+        <div id="adm-uncertain-card" class="card mb-12 hidden" style="border-color: var(--amber);">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" style="color: var(--amber);">Papers Flagged for Semester Review</h2>
+              <p class="card-subtitle">These legacy or ambiguous papers need explicit semester verification</p>
+            </div>
+          </div>
+          <div id="adm-uncertain-list" class="subjects-list"></div>
+        </div>
+
+        <div class="admin-grid mb-12">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Publish Shared Previous-Year Paper</h2>
+                <p class="card-subtitle">Only students in the selected course and semester can see this paper.</p>
+              </div>
+            </div>
+            <form id="adm-shared-pyq-form">
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="adm-shared-pyq-sem">Semester *</label>
+                  <select id="adm-shared-pyq-sem" required></select>
+                </div>
+                <div class="field">
+                  <label for="adm-shared-pyq-year">Exam Year *</label>
+                  <input id="adm-shared-pyq-year" type="number" min="2000" max="2035" required />
+                </div>
+                <div class="field">
+                  <label for="adm-shared-pyq-code">Subject Code *</label>
+                  <input id="adm-shared-pyq-code" type="text" required />
+                </div>
+                <div class="field">
+                  <label for="adm-shared-pyq-name">Subject Name *</label>
+                  <input id="adm-shared-pyq-name" type="text" required />
+                </div>
+                <div class="field" style="grid-column: 1 / -1;">
+                  <label for="adm-shared-pyq-file">Question Paper (.pdf or .txt, max 4 MB) *</label>
+                  <input id="adm-shared-pyq-file" type="file" accept=".pdf,.txt" required />
+                </div>
+              </div>
+              <div class="row-actions mt-12">
+                <button class="btn btn-primary btn-sm" type="submit">Parse &amp; Publish PYQs</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Publish Shared Syllabus</h2>
+                <p class="card-subtitle">Only students in the selected course and semester can see this syllabus.</p>
+              </div>
+            </div>
+            <form id="adm-shared-syl-form">
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="adm-shared-syl-sem">Semester *</label>
+                  <select id="adm-shared-syl-sem" required></select>
+                </div>
+                <div class="field">
+                  <label for="adm-shared-syl-code">Subject Code *</label>
+                  <input id="adm-shared-syl-code" type="text" required />
+                </div>
+                <div class="field">
+                  <label for="adm-shared-syl-name">Subject Name *</label>
+                  <input id="adm-shared-syl-name" type="text" required />
+                </div>
+                <div class="field" style="grid-column: 1 / -1;">
+                  <label for="adm-shared-syl-file">Syllabus (.pdf or .txt, max 4 MB) *</label>
+                  <input id="adm-shared-syl-file" type="file" accept=".pdf,.txt" required />
+                </div>
+              </div>
+              <div class="row-actions mt-12">
+                <button class="btn btn-primary btn-sm" type="submit">Parse &amp; Publish Syllabus</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="admin-grid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Subjects by Semester</h2>
+                <p class="card-subtitle">Create or remove semester-specific subjects without cross-semester collisions</p>
+              </div>
+            </div>
+            <form id="adm-subject-form" class="inline-panel mb-12">
+              <div class="form-grid-3">
+                <div class="field">
+                  <label for="adm-subj-sem">Semester *</label>
+                  <select id="adm-subj-sem" required></select>
+                </div>
+                <div class="field">
+                  <label for="adm-subj-code">Code *</label>
+                  <input type="text" id="adm-subj-code" placeholder="e.g. BCS401" required />
+                </div>
+                <div class="field">
+                  <label for="adm-subj-name">Subject Name *</label>
+                  <input type="text" id="adm-subj-name" placeholder="e.g. Operating Systems" required />
+                </div>
+              </div>
+              <div class="row-actions mt-8">
+                <button type="submit" class="btn btn-primary btn-xs">Add Subject</button>
+              </div>
+            </form>
+            <div id="adm-subjects-list" class="subjects-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Uploaded Exam Papers</h2>
+                <p class="card-subtitle">Manage individual papers, reassign semesters, or delete safely</p>
+              </div>
+            </div>
+            <div id="adm-papers-list" class="subjects-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: USER MANAGEMENT -->
+      <section id="adm-pane-users" class="adm-section-pane">
+        <div class="admin-grid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Registered Users</h2>
+                <p class="card-subtitle">Search users, inspect profiles, edit details, disable or delete accounts</p>
+              </div>
+            </div>
+            <div class="field mb-12">
+              <input type="text" id="adm-user-search" placeholder="Search by name, email, college, or course..." />
+            </div>
+            <div id="adm-users-list" class="subjects-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">User Inspector</h2>
+                <p class="card-subtitle">Profile, study activity, uploaded papers, and account controls</p>
+              </div>
+            </div>
+            <div id="adm-user-inspector">
+              <div class="empty-state">Click <strong>Inspect</strong> on any user to review their activity, uploaded papers, or update account settings.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: AI, SECURITY & BRANDING -->
+      <section id="adm-pane-settings" class="adm-section-pane">
+        <div class="admin-grid">
+          <div class="stack-col">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">{{ brand.ai_name }} Platform &amp; Model</h2>
+                  <p class="card-subtitle">Configure shared Gemini API key for Guest Mode and default model selection</p>
+                </div>
+                <span id="adm-ai-key-badge" class="badge badge-muted">Not set</span>
+              </div>
+
+              <div class="info-list mb-12">
+                <div class="info-row"><span>AI Platform</span><strong id="adm-ai-provider-val">Google Gemini (google-genai SDK)</strong></div>
+                <div class="info-row"><span>Active Model</span><strong id="adm-ai-model-val" class="tabular">-</strong></div>
+                <div class="info-row"><span>API Key Status</span><strong id="adm-ai-key-masked" class="tabular">Not configured</strong></div>
+              </div>
+
+              <form id="adm-ai-config-form">
+                <div class="field">
+                  <label for="adm-ai-key-input">Gemini API Key (leave blank to keep current)</label>
+                  <input type="password" id="adm-ai-key-input" placeholder="Paste new Gemini API key..." autocomplete="off" />
+                </div>
+                <div class="form-grid-2 mt-12">
+                  <div class="field">
+                    <label for="adm-ai-model-select">Available Models (from API Key)</label>
+                    <select id="adm-ai-model-select">
+                      <option value="">-- Fetch models to select --</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="adm-ai-model-custom">Selected Model ID</label>
+                    <input type="text" id="adm-ai-model-custom" placeholder="Fetch models or type model ID" required />
+                  </div>
+                </div>
+                <div class="row-actions mt-12">
+                  <button type="submit" class="btn btn-primary btn-sm">Save AI Settings</button>
+                  <button type="button" id="btn-adm-fetch-models" class="btn btn-outline btn-sm">Fetch Models</button>
+                  <button type="button" id="btn-adm-test-ai" class="btn btn-outline btn-sm">Test Connection</button>
+                  <button type="button" id="btn-adm-clear-key" class="btn btn-outline btn-sm">Clear API Key</button>
+                </div>
+              </form>
+
+              <div class="mt-16">
+                <div class="card-subtitle mb-12" style="font-weight: 600;">Recent AI Model Usage</div>
+                <div id="adm-ai-usage-list" class="subjects-list"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Centralized Platform Branding</h2>
+                  <p class="card-subtitle">Configure platform name, Hindi wordmark, tagline, AI tutor name, and favicon image</p>
+                </div>
+              </div>
+              <form id="adm-branding-form">
+                <div class="form-grid-2">
+                  <div class="field">
+                    <label for="adm-brand-input-name">Platform Name *</label>
+                    <input type="text" id="adm-brand-input-name" value="{{ brand.name }}" required />
+                  </div>
+                  <div class="field">
+                    <label for="adm-brand-input-logo">Hindi Wordmark</label>
+                    <input type="text" id="adm-brand-input-logo" value="{{ brand.logo_text }}" maxlength="24" required />
+                  </div>
+                  <div class="field">
+                    <label for="adm-brand-input-ai">AI Assistant Name</label>
+                    <input type="text" id="adm-brand-input-ai" value="{{ brand.ai_name }}" required />
+                  </div>
+                  <div class="field">
+                    <label for="adm-brand-favicon-file">Favicon Image</label>
+                    <input type="file" id="adm-brand-favicon-file" accept=".png,.jpg,.jpeg,.ico,.webp,image/png,image/jpeg,image/x-icon,image/webp" />
+                    <small class="card-subtitle">
+                      PNG, JPG, ICO, or WebP (max 2 MB).
+                      {% if brand.favicon_configured %}A favicon is currently uploaded.{% else %}No favicon uploaded.{% endif %}
+                    </small>
+                    <div class="row-actions mt-8">
+                      <button type="button" id="adm-brand-favicon-upload" class="btn btn-outline btn-xs">Upload Favicon</button>
+                      <button type="button" id="adm-brand-favicon-remove" class="btn btn-outline btn-xs {% if not brand.favicon_configured %}hidden{% endif %}">Remove Favicon</button>
+                    </div>
+                  </div>
+                  <div class="field field-span-2">
+                    <label for="adm-brand-input-tagline">Platform Tagline</label>
+                    <input type="text" id="adm-brand-input-tagline" value="{{ brand.tagline }}" />
+                  </div>
+                </div>
+                <div class="row-actions mt-12">
+                  <button type="submit" class="btn btn-primary btn-sm">Save Branding</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="stack-col">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Session Expiry &amp; Guest Limits</h2>
+                  <p class="card-subtitle">Default Admin session expires after 1 minute of inactivity</p>
+                </div>
+              </div>
+              <form id="adm-limits-form">
+                <div class="form-grid-2">
+                  <div class="field">
+                    <label for="adm-limit-timeout">Admin Expiry (minutes)</label>
+                    <input type="number" id="adm-limit-timeout" min="1" max="1440" value="1" required />
+                  </div>
+                  <div class="field">
+                    <label for="adm-limit-guest-ai">Guest AI Limit (0 = unlimited)</label>
+                    <input type="number" id="adm-limit-guest-ai" min="0" max="1000" value="5" required />
+                  </div>
+                </div>
+                <div class="row-actions mt-12">
+                  <button type="submit" class="btn btn-primary btn-sm">Save Limits</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Update Admin Password</h2>
+                  <p class="card-subtitle">Change the administrator password used to unlock this console</p>
+                </div>
+              </div>
+              <form id="adm-password-form">
+                <div class="field">
+                  <label for="adm-pw-current">Current Password *</label>
+                  <input type="password" id="adm-pw-current" required />
+                </div>
+                <div class="form-grid-2 mt-12">
+                  <div class="field">
+                    <label for="adm-pw-new">New Password (min 6 chars) *</label>
+                    <input type="password" id="adm-pw-new" minlength="6" required />
+                  </div>
+                  <div class="field">
+                    <label for="adm-pw-confirm">Confirm New Password *</label>
+                    <input type="password" id="adm-pw-confirm" minlength="6" required />
+                  </div>
+                </div>
+                <div class="row-actions mt-12">
+                  <button type="submit" class="btn btn-primary btn-sm">Update Password</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="adm-confirm-modal" class="modal-backdrop hidden">
+    <div class="card modal-card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title" id="adm-modal-title">Confirm Action</h2>
+          <p class="card-subtitle" id="adm-modal-body"></p>
+        </div>
+      </div>
+      <div class="row-actions mt-16" style="justify-content: flex-end;">
+        <button id="adm-modal-cancel" class="btn btn-outline btn-sm" type="button">Cancel</button>
+        <button id="adm-modal-confirm" class="btn btn-danger-outline btn-sm" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const t = localStorage.getItem("scholara_theme");
+      if (t === "dark") document.documentElement.setAttribute("data-theme", "dark");
+      const a = localStorage.getItem("platform_accent") || localStorage.getItem("vidyanta_accent");
+      if (a) document.documentElement.setAttribute("data-accent", a);
+
+      let selectedInspectUserId = null;
+      let adminRemainingSec = 0;
+      let adminTimerId = null;
+      let cachedSemesters = [];
+      let cachedUsers = [];
+      let confirmCallback = null;
+
+      function el(tag, cls, text) {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text !== undefined && text !== null) n.textContent = String(text);
+        return n;
+      }
+
+      function clear(node) {
+        while (node.firstChild) node.removeChild(node.firstChild);
+      }
+
+      function showBanner(msg, type) {
+        const b = document.getElementById("admin-banner");
+        b.className = "banner " + (type || "info");
+        document.getElementById("admin-banner-text").textContent = msg;
+      }
+      document.getElementById("admin-banner-close").addEventListener("click", () => {
+        document.getElementById("admin-banner").className = "banner hidden";
+      });
+
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById("adm-modal-title").textContent = title;
+        document.getElementById("adm-modal-body").textContent = message;
+        confirmCallback = onConfirm;
+        document.getElementById("adm-confirm-modal").classList.remove("hidden");
+      }
+      document.getElementById("adm-modal-cancel").addEventListener("click", () => {
+        document.getElementById("adm-confirm-modal").classList.add("hidden");
+        confirmCallback = null;
+      });
+      document.getElementById("adm-modal-confirm").addEventListener("click", async () => {
+        document.getElementById("adm-confirm-modal").classList.add("hidden");
+        if (confirmCallback) {
+          const fn = confirmCallback;
+          confirmCallback = null;
+          await fn();
+        }
+      });
+
+      function switchAdmTab(tabName) {
+        document.querySelectorAll("#adm-section-tabs .tab-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.admTab === tabName);
+        });
+        document.querySelectorAll(".adm-section-pane").forEach((p) => {
+          p.classList.toggle("active", p.id === `adm-pane-${tabName}`);
+        });
+      }
+      document.querySelectorAll("#adm-section-tabs .tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchAdmTab(btn.dataset.admTab));
+      });
+      document.getElementById("btn-jump-sem-mgr").addEventListener("click", () => switchAdmTab("semesters"));
+
+      function startAdminCountdown(sec) {
+        adminRemainingSec = sec;
+        const badge = document.getElementById("adm-session-timer");
+        if (adminTimerId) clearInterval(adminTimerId);
+        const render = () => {
+          if (adminRemainingSec <= 0) {
+            badge.classList.add("hidden");
+            clearInterval(adminTimerId);
+            adminTimerId = null;
+            refreshAdmin();
+            showBanner("Admin session expired. Please unlock again.", "info");
+            return;
+          }
+          badge.classList.remove("hidden");
+          badge.textContent = `Expires in ${adminRemainingSec}s`;
+          adminRemainingSec -= 1;
+        };
+        render();
+        adminTimerId = setInterval(render, 1000);
+      }
+
+      async function api(url, opts) {
+        const options = Object.assign({}, opts || {});
+        if (!(options.body instanceof FormData)) {
+          options.headers = Object.assign({ "Content-Type": "application/json" }, options.headers || {});
+        }
+        const res = await fetch(url, options);
+        const data = await res.json();
+        if (res.status === 401 && data.expired) {
+          document.getElementById("admin-login-panel").classList.remove("hidden");
+          document.getElementById("admin-dashboard-panel").classList.add("hidden");
+          document.getElementById("btn-admin-logout").classList.add("hidden");
+          document.getElementById("adm-session-timer").classList.add("hidden");
+        }
+        if (!res.ok) {
+          const err = new Error(data.error || data.warning || "Request failed");
+          err.payload = data;
+          err.status = res.status;
+          throw err;
+        }
+        return data;
+      }
+
+      function statusBadgeClass(st) {
+        if (st === "active") return "badge-green";
+        if (st === "archived") return "badge-blue";
+        return "badge-muted";
+      }
+
+      async function inspectSemester(semId) {
+        const box = document.getElementById("adm-sem-overview-box");
+        clear(box);
+        try {
+          const res = await api(`/api/admin/semesters/${semId}/overview`);
+          const s = res.semester;
+          box.appendChild(el("div", "profile-name mb-8", `${s.name} (${s.course} • ${s.academic_year})`));
+
+          box.appendChild(el("div", "card-subtitle mb-8", `Subjects (${res.subjects.length})`));
+          if (!res.subjects.length) {
+            box.appendChild(el("div", "empty-state mb-12", "No subjects linked to this semester."));
+          } else {
+            res.subjects.forEach((sub) => {
+              const row = el("div", "history-row");
+              row.appendChild(el("span", null, `${sub.code} — ${sub.name}`));
+              box.appendChild(row);
+            });
+          }
+
+          box.appendChild(el("div", "card-subtitle mt-12 mb-8", `Uploaded Papers (${res.papers.length})`));
+          if (!res.papers.length) {
+            box.appendChild(el("div", "empty-state", "No papers uploaded under this semester."));
+          } else {
+            res.papers.forEach((p) => {
+              const row = el("div", "history-row");
+              row.appendChild(el("span", null, `${p.subject_name} (${p.year})`));
+              row.appendChild(el("span", "badge badge-blue tabular", `${p.question_count} Qs`));
+              box.appendChild(row);
+            });
+          }
+        } catch (err) {
+          box.appendChild(el("div", "empty-state", err.message));
+        }
+      }
+
+      function renderSemesters(sems) {
+        cachedSemesters = sems || [];
+        const overviewBox = document.getElementById("adm-dash-semester-overview");
+        const listBox = document.getElementById("adm-semesters-list");
+        const subjSemSel = document.getElementById("adm-subj-sem");
+        const sharedPyqSemSel = document.getElementById("adm-shared-pyq-sem");
+        const sharedSylSemSel = document.getElementById("adm-shared-syl-sem");
+
+        clear(overviewBox);
+        clear(listBox);
+        if (subjSemSel) {
+          const prev = subjSemSel.value;
+          clear(subjSemSel);
+          sems.forEach((s) => {
+            const o = el("option", null, `${s.name} (${s.course} • ${s.status})`);
+            o.value = String(s.id);
+            subjSemSel.appendChild(o);
+          });
+          if (prev) subjSemSel.value = prev;
+        }
+        [sharedPyqSemSel, sharedSylSemSel].forEach((select) => {
+          if (!select) return;
+          const prev = select.value;
+          clear(select);
+          sems.filter((s) => s.status === "active").forEach((s) => {
+            const option = el("option", null, `${s.name} (${s.course})`);
+            option.value = String(s.id);
+            select.appendChild(option);
+          });
+          if (prev) select.value = prev;
+        });
+
+        if (!sems.length) {
+          overviewBox.appendChild(el("div", "empty-state", "No semesters configured."));
+          listBox.appendChild(el("div", "empty-state", "No semesters configured."));
+          return;
+        }
+
+        sems.forEach((s) => {
+          const ov = el("div", "history-row");
+          const ovLeft = el("div");
+          ovLeft.appendChild(el("strong", null, `${s.name}${s.is_default ? " (Default)" : ""}`));
+          ovLeft.appendChild(el("div", "card-subtitle tabular", `${s.course} • ${s.academic_year} • ${s.subjects_count} subjects • ${s.papers_count} papers`));
+          ov.appendChild(ovLeft);
+          ov.appendChild(el("span", `badge ${statusBadgeClass(s.status)}`, s.status));
+          overviewBox.appendChild(ov);
+
+          const row = el("div", "subject-row");
+          const left = el("div");
+          const titleLine = el("div", "row-actions");
+          titleLine.appendChild(el("span", "profile-name", s.name));
+          titleLine.appendChild(el("span", `badge ${statusBadgeClass(s.status)}`, s.status));
+          if (s.is_default) titleLine.appendChild(el("span", "badge badge-amber", "Default"));
+          left.appendChild(titleLine);
+          left.appendChild(el("div", "card-subtitle tabular mt-4", `${s.course} • ${s.academic_year} • ${s.subjects_count} subjects • ${s.papers_count} papers • ${s.pyqs_count} Qs`));
+          row.appendChild(left);
+
+          const acts = el("div", "row-actions");
+          const inspBtn = el("button", "btn btn-xs btn-outline", "Inspect Records");
+          inspBtn.addEventListener("click", () => inspectSemester(s.id));
+
+          const editBtn = el("button", "btn btn-xs btn-outline", "Edit");
+          editBtn.addEventListener("click", () => {
+            document.getElementById("adm-sem-edit-id").value = String(s.id);
+            document.getElementById("adm-sem-number").value = s.semester_number;
+            document.getElementById("adm-sem-name").value = s.name;
+            document.getElementById("adm-sem-course").value = s.course;
+            document.getElementById("adm-sem-year").value = s.academic_year;
+            document.getElementById("adm-sem-status").value = s.status;
+            document.getElementById("adm-sem-default").checked = Boolean(s.is_default);
+            document.getElementById("adm-sem-form-title").textContent = `Editing ${s.name}`;
+            document.getElementById("btn-sem-reset-form").classList.remove("hidden");
+          });
+
+          const toggleBtn = el("button", "btn btn-xs btn-outline", s.status === "active" ? "Disable" : "Enable");
+          toggleBtn.addEventListener("click", async () => {
+            const target = s.status === "active" ? "disabled" : "active";
+            const r = await api(`/api/admin/semesters/${s.id}/status`, {
+              method: "PUT",
+              body: JSON.stringify({ status: target }),
+            });
+            showBanner(r.message, "info");
+            refreshAdmin();
+          });
+
+          acts.appendChild(inspBtn);
+          acts.appendChild(editBtn);
+          acts.appendChild(toggleBtn);
+
+          if (s.status !== "archived") {
+            const archBtn = el("button", "btn btn-xs btn-outline", "Archive");
+            archBtn.addEventListener("click", async () => {
+              const r = await api(`/api/admin/semesters/${s.id}/status`, {
+                method: "PUT",
+                body: JSON.stringify({ status: "archived" }),
+              });
+              showBanner(r.message, "info");
+              refreshAdmin();
+            });
+            acts.appendChild(archBtn);
+          }
+
+          if (!s.is_default && s.status !== "disabled") {
+            const defBtn = el("button", "btn btn-xs btn-outline", "Set Default");
+            defBtn.addEventListener("click", async () => {
+              const r = await api(`/api/admin/semesters/${s.id}`, {
+                method: "PUT",
+                body: JSON.stringify({ is_default: true }),
+              });
+              showBanner(`${s.name} set as default.`, "success");
+              refreshAdmin();
+            });
+            acts.appendChild(defBtn);
+          }
+
+          const delBtn = el("button", "btn btn-xs btn-danger-outline", "Delete");
+          delBtn.addEventListener("click", () => {
+            openConfirm(
+              `Delete ${s.name}?`,
+              `Deleting ${s.name} will permanently remove ${s.subjects_count} subjects, ${s.papers_count} papers, and ${s.pyqs_count} questions. Prefer Archiving to preserve history.`,
+              async () => {
+                const r = await api(`/api/admin/semesters/${s.id}?confirm=true`, { method: "DELETE" });
+                showBanner(r.message, "info");
+                refreshAdmin();
+              }
+            );
+          });
+          acts.appendChild(delBtn);
+
+          row.appendChild(acts);
+          listBox.appendChild(row);
+        });
+      }
+
+      function renderUsersList(users, searchVal = "") {
+        const uBox = document.getElementById("adm-users-list");
+        clear(uBox);
+        const q = searchVal.trim().toLowerCase();
+        const filtered = (users || []).filter((u) => {
+          if (!q) return true;
+          return [u.display_name, u.email, u.college_name, u.course]
+            .some((v) => String(v || "").toLowerCase().includes(q));
+        });
+        if (!filtered.length) {
+          uBox.appendChild(el("div", "empty-state", q ? "No users match your search." : "No registered user accounts."));
+          return;
+        }
+        filtered.forEach((u) => {
+          const row = el("div", "subject-row");
+          const left = el("div");
+          const top = el("div", "row-actions");
+          top.appendChild(el("span", "profile-name", u.display_name));
+          top.appendChild(el("span", `badge ${u.is_active ? "badge-green" : "badge-amber"}`, u.is_active ? "Active" : "Disabled"));
+          left.appendChild(top);
+          left.appendChild(el("div", "card-subtitle", `${u.email || "No email"} • ${u.college_name || "AKTU"} • ${u.course} • Sem ${u.semester}`));
+          row.appendChild(left);
+
+          const acts = el("div", "row-actions");
+          const chkBtn = el("button", "btn btn-xs btn-outline", "Inspect");
+          chkBtn.addEventListener("click", () => inspectUser(u.id));
+
+          const disBtn = el("button", "btn btn-xs btn-outline", u.is_active ? "Disable" : "Enable");
+          disBtn.addEventListener("click", () => {
+            openConfirm(
+              `${u.is_active ? "Disable" : "Enable"} ${u.display_name}?`,
+              u.is_active
+                ? "The user will be unable to sign in until re-enabled."
+                : "Restore sign-in access for this user account.",
+              async () => {
+                const r = await api(`/api/admin/users/${u.id}`, {
+                  method: "PUT",
+                  body: JSON.stringify({ is_active: !u.is_active }),
+                });
+                showBanner(r.message, "info");
+                refreshAdmin();
+                if (selectedInspectUserId === u.id) inspectUser(u.id);
+              }
+            );
+          });
+
+          const del = el("button", "btn btn-xs btn-danger-outline", "Delete");
+          del.addEventListener("click", () => {
+            openConfirm(
+              `Delete User ${u.display_name}?`,
+              `This permanently deletes ${u.display_name}'s account and all data owned by this user.`,
+              async () => {
+                const r = await api(`/api/admin/users/${u.id}`, { method: "DELETE" });
+                showBanner(r.message, "info");
+                if (selectedInspectUserId === u.id) {
+                  selectedInspectUserId = null;
+                  clear(document.getElementById("adm-user-inspector"));
+                }
+                refreshAdmin();
+              }
+            );
+          });
+          acts.appendChild(chkBtn);
+          acts.appendChild(disBtn);
+          acts.appendChild(del);
+          row.appendChild(acts);
+          uBox.appendChild(row);
+        });
+      }
+
+      async function inspectUser(userId) {
+        selectedInspectUserId = userId;
+        const box = document.getElementById("adm-user-inspector");
+        clear(box);
+        try {
+          const res = await api(`/api/admin/users/${userId}`);
+          const u = res.user;
+          const act = res.activity;
+
+          const info = el("div", "info-list");
+          [
+            ["Name", u.display_name],
+            ["Email", u.email || "-"],
+            ["Status", u.is_active ? "Active" : "Disabled"],
+            ["College", u.college_name || "Not set"],
+            ["Program", `${u.course} • Sem ${u.semester}`],
+            ["User AI Key", u.ai_key_masked || "Not set"],
+            ["User AI Model", u.ai_model || "Default"],
+            ["Tasks (Pending / Done)", `${act.tasks_pending} / ${act.tasks_completed}`],
+            ["Calendar Sessions", `${act.timetable_sessions}`],
+            ["AI Conversations", `${act.ai_conversations}`],
+            ["Uploaded Papers / PYQs", `${act.papers} / ${act.pyqs}`],
+          ].forEach(([label, val]) => {
+            const row = el("div", "info-row");
+            row.appendChild(el("span", null, label));
+            row.appendChild(el("strong", null, val));
+            info.appendChild(row);
+          });
+          box.appendChild(info);
+
+          const editBox = el("div", "inline-panel mt-12");
+          editBox.appendChild(el("div", "profile-name mb-12", "Edit User Profile & Reset Password"));
+          const editGrid = el("div", "form-grid-2");
+          const mkInput = (labelTxt, val, type = "text", placeholder = "") => {
+            const f = el("div", "field");
+            f.appendChild(el("label", null, labelTxt));
+            const inp = document.createElement("input");
+            inp.type = type;
+            inp.value = val || "";
+            if (placeholder) inp.placeholder = placeholder;
+            f.appendChild(inp);
+            editGrid.appendChild(f);
+            return inp;
+          };
+          const eName = mkInput("Display Name", u.display_name);
+          const eEmail = mkInput("Email", u.email || "", "email");
+          const eCollege = mkInput("College Name", u.college_name || "");
+          const eCourse = mkInput("Course", u.course || "B.Tech CSE");
+          const eSem = mkInput("Semester", u.semester || 3, "number");
+          const ePw = mkInput("Reset Password (optional)", "", "password", "Min 6 chars to reset");
+          editBox.appendChild(editGrid);
+
+          const editActs = el("div", "row-actions mt-8");
+          const saveUserBtn = el("button", "btn btn-primary btn-xs", "Update User");
+          saveUserBtn.addEventListener("click", async () => {
+            try {
+              const payload = {
+                display_name: eName.value.trim(),
+                email: eEmail.value.trim(),
+                college_name: eCollege.value.trim(),
+                course: eCourse.value.trim(),
+                semester: Number(eSem.value),
+              };
+              if (ePw.value) payload.new_password = ePw.value;
+              const r = await api(`/api/admin/users/${u.id}`, {
+                method: "PUT",
+                body: JSON.stringify(payload),
+              });
+              showBanner(r.message, "success");
+              await refreshAdmin();
+              inspectUser(u.id);
+            } catch (err) {
+              showBanner(err.message, "error");
+            }
+          });
+          editActs.appendChild(saveUserBtn);
+          editBox.appendChild(editActs);
+          box.appendChild(editBox);
+
+          const upPapers = res.uploaded_papers || [];
+          const pBox = el("div", "inline-panel mt-12");
+          pBox.appendChild(el("div", "profile-name mb-8", `User Uploaded Papers (${upPapers.length})`));
+          if (!upPapers.length) {
+            pBox.appendChild(el("div", "card-subtitle", "No papers uploaded by this user."));
+          } else {
+            upPapers.forEach((p) => {
+              const r = el("div", "history-row");
+              r.appendChild(el("span", null, `${p.subject_name} (${p.year}) • Sem ${p.semester}`));
+              r.appendChild(el("span", "badge badge-blue tabular", `${p.question_count} Qs`));
+              pBox.appendChild(r);
+            });
+          }
+          box.appendChild(pBox);
+        } catch (err) {
+          box.appendChild(el("div", "empty-state", err.message));
+        }
+      }
+
+      async function refreshAdmin() {
+        const data = await api("/api/admin/status");
+        const loginPanel = document.getElementById("admin-login-panel");
+        const dashPanel = document.getElementById("admin-dashboard-panel");
+        const logoutBtn = document.getElementById("btn-admin-logout");
+
+        if (data.branding) {
+          document.getElementById("adm-brand-logo").textContent = data.branding.logo_text;
+          document.title = `Admin Console — ${data.branding.name}`;
+        }
+
+        if (!data.is_admin) {
+          loginPanel.classList.remove("hidden");
+          dashPanel.classList.add("hidden");
+          logoutBtn.classList.add("hidden");
+          document.getElementById("adm-session-timer").classList.add("hidden");
+          if (adminTimerId) { clearInterval(adminTimerId); adminTimerId = null; }
+          if (data.expired) showBanner("Admin session expired. Please unlock again.", "info");
+          return;
+        }
+
+        loginPanel.classList.add("hidden");
+        dashPanel.classList.remove("hidden");
+        logoutBtn.classList.remove("hidden");
+
+        if (data.session) startAdminCountdown(data.session.remaining_seconds);
+        if (data.limits) {
+          document.getElementById("adm-limit-timeout").value = data.limits.admin_session_timeout_minutes;
+          document.getElementById("adm-limit-guest-ai").value = data.limits.guest_ai_limit;
+        }
+
+        const c = data.counts;
+        document.getElementById("adm-cnt-users").textContent = c.users;
+        document.getElementById("adm-cnt-users-sub").textContent = `${c.active_users || 0} active accounts`;
+        document.getElementById("adm-cnt-papers").textContent = c.source_papers;
+        document.getElementById("adm-cnt-pyqs").textContent = `${c.pyqs} extracted questions`;
+        document.getElementById("adm-cnt-subjects").textContent = c.subjects;
+        document.getElementById("adm-cnt-sems-sub").textContent = `${c.semesters} configured semesters`;
+
+        const actBox = document.getElementById("adm-recent-activity");
+        clear(actBox);
+        if (!(data.recent_activity || []).length) {
+          actBox.appendChild(el("div", "empty-state", "No recent platform activity."));
+        } else {
+          data.recent_activity.forEach((act) => {
+            const r = el("div", "history-row");
+            r.appendChild(el("span", null, act.summary));
+            actBox.appendChild(r);
+          });
+        }
+
+        renderSemesters(data.semesters || []);
+
+        // Uncertain semester review
+        const uncCard = document.getElementById("adm-uncertain-card");
+        const uncList = document.getElementById("adm-uncertain-list");
+        clear(uncList);
+        const unc = data.uncertain_papers || [];
+        uncCard.classList.toggle("hidden", unc.length === 0);
+        unc.forEach((p) => {
+          const row = el("div", "subject-row");
+          const left = el("div");
+          left.appendChild(el("div", "profile-name", `${p.subject_code} — ${p.subject_name} (${p.year})`));
+          left.appendChild(el("div", "card-subtitle", `Currently tagged Sem ${p.semester} • Needs admin semester confirmation`));
+          row.appendChild(left);
+
+          const acts = el("div", "row-actions");
+          const semSel = el("select", "compact-select");
+          (data.semesters || []).forEach((s) => {
+            const o = el("option", null, s.name);
+            o.value = String(s.id);
+            semSel.appendChild(o);
+          });
+          if (p.semester_id) semSel.value = String(p.semester_id);
+          const fixBtn = el("button", "btn btn-xs btn-primary", "Assign Semester");
+          fixBtn.addEventListener("click", async () => {
+            const r = await api(`/api/admin/papers/${p.id}`, {
+              method: "PUT",
+              body: JSON.stringify({ semester_id: Number(semSel.value) }),
+            });
+            showBanner(r.message, "success");
+            refreshAdmin();
+          });
+          acts.appendChild(semSel);
+          acts.appendChild(fixBtn);
+          row.appendChild(acts);
+          uncList.appendChild(row);
+        });
+
+        // Subjects
+        const sBox = document.getElementById("adm-subjects-list");
+        clear(sBox);
+        const subjs = data.subjects || [];
+        if (!subjs.length) {
+          sBox.appendChild(el("div", "empty-state", "No subjects created yet."));
+        } else {
+          subjs.forEach((s) => {
+            const row = el("div", "subject-row");
+            const left = el("div");
+            left.appendChild(el("div", "profile-name", `${s.code} — ${s.name}`));
+            left.appendChild(el("div", "card-subtitle", `${s.course || "B.Tech CSE"} • Semester ${s.semester}`));
+            row.appendChild(left);
+            const del = el("button", "btn btn-xs btn-danger-outline", "Delete");
+            del.addEventListener("click", () => {
+              openConfirm(`Delete Subject ${s.code}?`, `This deletes ${s.name} (Semester ${s.semester}) and its associated papers.`, async () => {
+                const r = await api(`/api/admin/subjects/${s.id}`, { method: "DELETE" });
+                showBanner(r.message, "info");
+                refreshAdmin();
+              });
+            });
+            row.appendChild(del);
+            sBox.appendChild(row);
+          });
+        }
+
+        // Papers (no internal paper_code shown!)
+        const pBox = document.getElementById("adm-papers-list");
+        clear(pBox);
+        if (!data.papers.length) {
+          pBox.appendChild(el("div", "empty-state", "No uploaded exam papers."));
+        } else {
+          data.papers.forEach((p) => {
+            const row = el("div", "subject-row");
+            const left = el("div");
+            left.appendChild(el("div", "profile-name", `${p.subject_name} (${p.year})`));
+            left.appendChild(el("div", "card-subtitle tabular", `${p.subject_code} • Semester ${p.semester} • ${p.question_count} questions`));
+            row.appendChild(left);
+            const del = el("button", "btn btn-xs btn-danger-outline", "Delete");
+            del.addEventListener("click", () => {
+              openConfirm(`Delete Paper ${p.subject_name} (${p.year})?`, `Permanently delete this paper and its ${p.question_count} extracted questions?`, async () => {
+                const r = await api(`/api/admin/papers/${p.id}`, { method: "DELETE" });
+                showBanner(r.message, "info");
+                refreshAdmin();
+              });
+            });
+            row.appendChild(del);
+            pBox.appendChild(row);
+          });
+        }
+
+        // Users
+        cachedUsers = data.users || [];
+        renderUsersList(cachedUsers, document.getElementById("adm-user-search").value);
+
+        // AI Config
+        const ai = data.ai_config;
+        document.getElementById("adm-ai-platform-kpi").textContent = ai.provider;
+        document.getElementById("adm-ai-model-kpi").textContent = ai.model;
+        document.getElementById("adm-ai-provider-val").textContent = ai.sdk;
+        document.getElementById("adm-ai-model-val").textContent = ai.model;
+        document.getElementById("adm-ai-key-masked").textContent = ai.api_key_masked;
+        const badge = document.getElementById("adm-ai-key-badge");
+        badge.textContent = ai.api_key_configured ? "Key Active" : "Key Missing";
+        badge.className = `badge ${ai.api_key_configured ? "badge-green" : "badge-amber"}`;
+
+        const sel = document.getElementById("adm-ai-model-select");
+        const customInp = document.getElementById("adm-ai-model-custom");
+        customInp.value = ai.model || "";
+        if (ai.model && Array.from(sel.options).some((o) => o.value === ai.model)) sel.value = ai.model;
+        else sel.value = "";
+
+        const usageBox = document.getElementById("adm-ai-usage-list");
+        clear(usageBox);
+        const usage = data.recent_ai_usage || [];
+        if (!usage.length) {
+          usageBox.appendChild(el("div", "empty-state", "No AI queries recorded yet."));
+        } else {
+          usage.slice(0, 5).forEach((item) => {
+            const row = el("div", "history-row");
+            row.appendChild(el("span", "card-subtitle", item.answer_mode));
+            row.appendChild(el("span", "badge badge-blue tabular", item.model_used));
+            usageBox.appendChild(row);
+          });
+        }
+      }
+
+      document.getElementById("adm-user-search").addEventListener("input", (e) => {
+        renderUsersList(cachedUsers, e.target.value);
+      });
+
+      document.getElementById("btn-sem-reset-form").addEventListener("click", () => {
+        document.getElementById("adm-sem-edit-id").value = "";
+        document.getElementById("adm-semester-form").reset();
+        document.getElementById("adm-sem-course").value = "B.Tech CSE";
+        document.getElementById("adm-sem-year").value = "2025-26";
+        document.getElementById("adm-sem-form-title").textContent = "Add New Semester";
+        document.getElementById("btn-sem-reset-form").classList.add("hidden");
+      });
+
+      document.getElementById("adm-semester-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const editId = document.getElementById("adm-sem-edit-id").value;
+        const payload = {
+          semester_number: Number(document.getElementById("adm-sem-number").value),
+          name: document.getElementById("adm-sem-name").value.trim(),
+          course: document.getElementById("adm-sem-course").value.trim(),
+          academic_year: document.getElementById("adm-sem-year").value.trim(),
+          status: document.getElementById("adm-sem-status").value,
+          is_default: document.getElementById("adm-sem-default").checked,
+        };
+        try {
+          const r = editId
+            ? await api(`/api/admin/semesters/${editId}`, { method: "PUT", body: JSON.stringify(payload) })
+            : await api("/api/admin/semesters", { method: "POST", body: JSON.stringify(payload) });
+          document.getElementById("btn-sem-reset-form").click();
+          showBanner(r.message, "success");
+          refreshAdmin();
+        } catch (err) {
+          showBanner(err.message, "error");
+        }
+      });
+
+      document.getElementById("adm-subject-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const r = await api("/api/admin/subjects", {
+            method: "POST",
+            body: JSON.stringify({
+              semester_id: Number(document.getElementById("adm-subj-sem").value),
+              code: document.getElementById("adm-subj-code").value.trim(),
+              name: document.getElementById("adm-subj-name").value.trim(),
+            }),
+          });
+          document.getElementById("adm-subj-code").value = "";
+          document.getElementById("adm-subj-name").value = "";
+          showBanner(r.message, "success");
+          refreshAdmin();
+        } catch (err) {
+          showBanner(err.message, "error");
+        }
+      });
+
+      document.getElementById("adm-shared-pyq-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const body = new FormData();
+        body.append("semester_id", document.getElementById("adm-shared-pyq-sem").value);
+        body.append("year", document.getElementById("adm-shared-pyq-year").value);
+        body.append("subject_code", document.getElementById("adm-shared-pyq-code").value.trim());
+        body.append("subject_name", document.getElementById("adm-shared-pyq-name").value.trim());
+        body.append("file", document.getElementById("adm-shared-pyq-file").files[0]);
+        try {
+          const result = await api("/api/admin/shared-pyqs", { method: "POST", body });
+          form.reset();
+          showBanner(result.message, "success");
+          refreshAdmin();
+        } catch (err) {
+          showBanner(err.message, "error");
+        }
+      });
+
+      document.getElementById("adm-shared-syl-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const body = new FormData();
+        body.append("semester_id", document.getElementById("adm-shared-syl-sem").value);
+        body.append("subject_code", document.getElementById("adm-shared-syl-code").value.trim());
+        body.append("subject_name", document.getElementById("adm-shared-syl-name").value.trim());
+        body.append("file", document.getElementById("adm-shared-syl-file").files[0]);
+        try {
+          const result = await api("/api/admin/shared-syllabus", { method: "POST", body });
+          form.reset();
+          showBanner(result.message, "success");
+          refreshAdmin();
+        } catch (err) {
+          showBanner(err.message, "error");
+        }
+      });
+
+      document.getElementById("adm-branding-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const r = await api("/api/admin/branding", {
+            method: "PUT",
+            body: JSON.stringify({
+              name: document.getElementById("adm-brand-input-name").value.trim(),
+              logo_text: document.getElementById("adm-brand-input-logo").value.trim(),
+              ai_name: document.getElementById("adm-brand-input-ai").value.trim(),
+              tagline: document.getElementById("adm-brand-input-tagline").value.trim(),
+            }),
+          });
+          showBanner(r.message, "success");
+          refreshAdmin();
+        } catch (err) {
+          showBanner(err.message, "error");
+        }
+      });
+
+      document.getElementById("adm-brand-favicon-upload").addEventListener("click", async () => {
+        const fileInput = document.getElementById("adm-brand-favicon-file");
+        if (!fileInput.files.length) {
+          showBanner("Please select a favicon image first.", "error");
+          return;
+        }
+        try {
+          const formData = new FormData();
+          formData.append("favicon", fileInput.files[0]);
+          const r = await api("/api/admin/favicon", {
+            method: "POST",
+            body: formData,
+            headers: {},
+          });
+          showBanner(r.message, "success");
+          refreshAdmin();
+        } catch (err) {
+          showBanner(err.message, "error");
+        }
+      });
+
+      document.getElementById("adm-brand-favicon-remove").addEventListener("click", async () => {
+        try {
+          const r = await api("/api/admin/favicon", { method: "DELETE" });
+          showBanner(r.message, "success");
+          refreshAdmin();
+        } catch (err) {
+          showBanner(err.message, "error");
+        }
+      });
+
+      document.getElementById("adm-ai-model-select").addEventListener("change", (e) => {
+        if (e.target.value) document.getElementById("adm-ai-model-custom").value = e.target.value;
+      });
+
+      document.getElementById("btn-adm-fetch-models").addEventListener("click", async () => {
+        const btn = document.getElementById("btn-adm-fetch-models");
+        btn.disabled = true;
+        btn.textContent = "Fetching...";
+        try {
+          const keyVal = document.getElementById("adm-ai-key-input").value.trim();
+          const r = await api("/api/admin/ai-models", {
+            method: "POST",
+            body: JSON.stringify(keyVal ? { api_key: keyVal } : {}),
+          });
+          const sel = document.getElementById("adm-ai-model-select");
+          clear(sel);
+          sel.appendChild(el("option", null, "-- Select a model --")).value = "";
+          (r.models || []).forEach((m) => {
+            const o = el("option", null, m.id === m.display_name ? m.id : `${m.id} (${m.display_name})`);
+            o.value = m.id;
+            sel.appendChild(o);
+          });
+          const cur = document.getElementById("adm-ai-model-custom").value.trim();
+          if (cur) sel.value = cur;
+          showBanner(`Loaded ${(r.models || []).length} models from API key.`, "success");
+        } catch (err) {
+          showBanner(err.message, "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Fetch Models";
+        }
+      });
+
+      document.getElementById("adm-ai-config-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const payload = { model: document.getElementById("adm-ai-model-custom").value.trim() };
+          const keyVal = document.getElementById("adm-ai-key-input").value.trim();
+          if (keyVal) payload.api_key = keyVal;
+          const r = await api("/api/admin/ai-config", { method: "PUT", body: JSON.stringify(payload) });
+          document.getElementById("adm-ai-key-input").value = "";
+          showBanner(r.message, "success");
+          refreshAdmin();
+        } catch (err) {
+          showBanner(err.message, "error");
+        }
+      });
+
+      document.getElementById("btn-adm-test-ai").addEventListener("click", async () => {
+        const btn = document.getElementById("btn-adm-test-ai");
+        btn.disabled = true;
+        btn.textContent = "Testing...";
+        try {
+          const payload = { model: document.getElementById("adm-ai-model-custom").value.trim() };
+          const keyVal = document.getElementById("adm-ai-key-input").value.trim();
+          if (keyVal) payload.api_key = keyVal;
+          const r = await api("/api/admin/ai-test", { method: "POST", body: JSON.stringify(payload) });
+          showBanner(r.message, "success");
+        } catch (err) {
+          showBanner(err.message, "error");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Test Connection";
+        }
+      });
+
+      document.getElementById("btn-adm-clear-key").addEventListener("click", async () => {
+        try {
+          await api("/api/admin/ai-config", { method: "PUT", body: JSON.stringify({ clear_key: true }) });
+          showBanner("API key cleared.", "info");
+          refreshAdmin();
+        } catch (err) {
+          showBanner(err.message, "error");
+        }
+      });
+
+      document.getElementById("adm-limits-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const r = await api("/api/admin/limits", {
+            method: "PUT",
+            body: JSON.stringify({
+              admin_session_timeout_minutes: Number(document.getElementById("adm-limit-timeout").value),
+              guest_ai_limit: Number(document.getElementById("adm-limit-guest-ai").value),
+            }),
+          });
+          showBanner(r.message, "success");
+          refreshAdmin();
+        } catch (err) {
+          showBanner(err.message, "error");
+        }
+      });
+
+      document.getElementById("adm-password-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const cur = document.getElementById("adm-pw-current").value;
+        const nw = document.getElementById("adm-pw-new").value;
+        const cnf = document.getElementById("adm-pw-confirm").value;
+        if (nw !== cnf) {
+          showBanner("New password and confirmation do not match.", "error");
+          return;
+        }
+        try {
+          const r = await api("/api/admin/password", {
+            method: "PUT",
+            body: JSON.stringify({ current_password: cur, new_password: nw }),
+          });
+          document.getElementById("adm-password-form").reset();
+          showBanner(r.message, "success");
+        } catch (err) {
+          showBanner(err.message, "error");
+        }
+      });
+
+      document.getElementById("admin-login-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+          const r = await api("/api/admin/login", {
+            method: "POST",
+            body: JSON.stringify({ password: document.getElementById("admin-password").value }),
+          });
+          document.getElementById("admin-login-form").reset();
+          showBanner(r.message, "success");
+          refreshAdmin();
+        } catch (err) {
+          showBanner(err.message, "error");
+        }
+      });
+
+      document.getElementById("btn-admin-logout").addEventListener("click", async () => {
+        await api("/api/admin/logout", { method: "POST" });
+        refreshAdmin();
+      });
+
+      refreshAdmin();
+    })();
+  </script>
+</body>
+</html>
